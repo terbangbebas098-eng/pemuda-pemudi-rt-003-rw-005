@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPEMUDA QRIS - Pemuda Pemudi RT 003 RW 005 Gunungjaya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QRCode.js Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        slate: {
+                            850: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .tab-active {
+            background-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.25);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes pulseBorder {
+            0%, 100% { border-color: rgba(16, 185, 129, 0.5); }
+            50% { border-color: rgba(16, 185, 129, 1); }
+        }
+        .qris-frame {
+            animation: pulseBorder 2.5s infinite;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 20px; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header & Navigation -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-2">
+                <!-- Brand Identity -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-md shrink-0">
+                        <i data-lucide="qr-code" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-heading font-bold text-base sm:text-lg tracking-tight text-white leading-tight">
+                                SIPEMUDA QRIS
+                            </h1>
+                            <span class="hidden md:inline-block px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">
+                                AUTO-PAYMENT
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-emerald-400 font-medium">Pemuda Pemudi RT 003 RW 005 Gunungjaya</p>
+                    </div>
+                </div>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-2">
+                    <button onclick="switchTab('portal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition" title="Buka Portal Bayar Mandiri untuk Anggota">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span>Portal Bayar</span>
+                    </button>
+                    <button onclick="openQrisSettingsModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition" title="Pengaturan QRIS & Iuran">
+                        <i data-lucide="settings" class="w-4 h-4 text-emerald-400"></i>
+                        <span class="hidden lg:inline">Atur QRIS & Iuran</span>
+                    </button>
+                    <button onclick="confirmResetData()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 text-xs sm:text-sm font-medium border border-rose-800/50 transition" title="Reset Data ke Contoh Awal">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex overflow-x-auto pb-3 pt-1 gap-2 no-scrollbar" aria-label="Menu Utama">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('portal')" id="nav-portal" class="nav-btn text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+                    <i data-lucide="qr-code" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Portal Bayar QRIS Anggota</span>
+                </button>
+                <button onclick="switchTab('keuangan')" id="nav-keuangan" class="nav-btn text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all relative">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>Buku Kas & Iuran</span>
+                    <span id="badge-pending-nav" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-slate-900 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('anggota')" id="nav-anggota" class="nav-btn text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Data Anggota</span>
+                </button>
+                <button onclick="switchTab('kegiatan')" id="nav-kegiatan" class="nav-btn text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Jadwal & Rapat</span>
+                </button>
+                <button onclick="switchTab('administrasi')" id="nav-administrasi" class="nav-btn text-slate-300 hover:bg-slate-800 hover:text-white flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>Surat & Notulensi</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: DASHBOARD RINGKASAN                 -->
+        <!-- ========================================== -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            <!-- Welcome Banner -->
+            <div class="bg-gradient-to-r from-slate-900 via-emerald-900 to-teal-800 rounded-2xl p-6 text-white shadow-md relative overflow-hidden">
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="inline-flex items-center gap-1 px-3 py-1 bg-white/15 backdrop-blur-sm rounded-full text-xs font-semibold">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-300"></i> RT 003 RW 005 Gunungjaya
+                            </span>
+                            <span id="dash-mode-verif-badge" class="inline-flex items-center gap-1 px-3 py-1 bg-emerald-500/25 border border-emerald-400/30 rounded-full text-xs font-semibold text-emerald-200">
+                                <i data-lucide="zap" class="w-3.5 h-3.5"></i> Verifikasi QRIS Otomatis Aktif
+                            </span>
+                        </div>
+                        <h2 class="font-heading text-xl sm:text-2xl font-bold">Sistem Administrasi & Kas Digital Pemuda</h2>
+                        <p class="text-slate-200 text-sm mt-1 max-w-2xl">
+                            Pembayaran iuran kas terintegrasi langsung ke profil masing-masing anggota menggunakan QRIS. Transparan, instan, dan tercatat otomatis di Buku Kas.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5 shrink-0">
+                        <button onclick="switchTab('portal')" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i> Bayar Iuran QRIS
+                        </button>
+                        <button onclick="openQrisSettingsModal()" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm rounded-xl backdrop-blur-xs transition flex items-center gap-2">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Konfigurasi QRIS
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Antrean Verifikasi (Jika ada transaksi menunggu approval bendahara) -->
+            <div id="dash-pending-alert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="clock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm text-amber-900"><span id="dash-pending-count">0</span> Pembayaran QRIS Menunggu Verifikasi Bendahara</h4>
+                        <p class="text-xs text-amber-700">Periksa bukti transfer QRIS anggota agar status iuran berubah menjadi Lunas.</p>
+                    </div>
+                </div>
+                <button onclick="switchTab('keuangan')" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shrink-0">
+                    Tinjau Sekarang →
+                </button>
+            </div>
+
+            <!-- 4 Main Stat Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                <!-- Total Saldo Kas -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Saldo Kas</span>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="landmark" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="stat-saldo" class="font-heading text-2xl font-extrabold text-slate-900">Rp 0</h3>
+                        <p class="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Dana bersih real-time
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Pemasukan Bulan Ini -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pemasukan Bulan Ini</span>
+                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="stat-pemasukan" class="font-heading text-2xl font-extrabold text-slate-900">Rp 0</h3>
+                        <p id="stat-bulan-label-1" class="text-xs text-slate-500 mt-1">Periode berjalan</p>
+                    </div>
+                </div>
+
+                <!-- Pengeluaran Bulan Ini -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pengeluaran Bulan Ini</span>
+                        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <i data-lucide="trending-down" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="stat-pengeluaran" class="font-heading text-2xl font-extrabold text-slate-900">Rp 0</h3>
+                        <p id="stat-bulan-label-2" class="text-xs text-slate-500 mt-1">Periode berjalan</p>
+                    </div>
+                </div>
+
+                <!-- Anggota Aktif & Progres Iuran -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Partisipasi Iuran</span>
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="flex items-baseline gap-2">
+                            <h3 id="stat-anggota" class="font-heading text-2xl font-extrabold text-slate-900">0/0</h3>
+                            <span class="text-xs font-medium text-slate-500">Anggota Lunas</span>
+                        </div>
+                        <p id="stat-iuran-persen" class="text-xs text-blue-600 font-medium mt-1">0% lunas (QRIS & Tunai)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts & Upcoming Agenda Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Grafik Keuangan & Progres Iuran -->
+                <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="font-heading font-bold text-lg text-slate-900">Grafik Arus Kas RT 003 RW 005</h3>
+                                <p class="text-xs text-slate-500">Perbandingan Pemasukan vs Pengeluaran Kas Pemuda Gunungjaya</p>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700" id="dash-qris-count-pill">0 via QRIS</span>
+                                <span class="px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700" id="dash-tunai-count-pill">0 Tunai</span>
+                            </div>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="kasChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Iuran Bulan Ini -->
+                    <div class="mt-6 pt-5 border-t border-slate-100">
+                        <div class="flex justify-between items-center text-sm mb-2">
+                            <span class="font-semibold text-slate-700">Capaian Iuran Bulan Ini (<span id="dash-current-month-name">-</span>)</span>
+                            <span id="dash-iuran-fraction" class="font-bold text-emerald-600">0 / 0 Anggota</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div id="dash-iuran-bar" class="bg-gradient-to-r from-emerald-500 to-teal-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pengumuman & Agenda Terdekat -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-heading font-bold text-lg text-slate-900">Agenda Terdekat</h3>
+                        <button onclick="switchTab('kegiatan')" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Lihat Semua →</button>
+                    </div>
+                    <div id="dashboard-agenda-list" class="space-y-3 flex-grow overflow-y-auto max-h-80 pr-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: PORTAL BAYAR QRIS ANGGOTA (SELF-SERVICE) -->
+        <!-- ========================================== -->
+        <section id="tab-portal" class="tab-content hidden space-y-6">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Header Portal Anggota -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-2">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> PORTAL PEMBAYARAN MANDIRI ANGGOTA
+                        </span>
+                        <h2 class="font-heading text-xl sm:text-2xl font-bold text-slate-900">Bayar Iuran Kas via QRIS</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Pilih nama Anda, centang bulan yang ingin dibayar, lalu pindai kode QRIS otomatis.</p>
+                    </div>
+                    <button onclick="openQrisSettingsModal()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="settings-2" class="w-4 h-4"></i> Pengaturan QRIS
+                    </button>
+                </div>
+
+                <!-- Step 1: Pilih Profil Anggota & Bulan Tagihan -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Kolom Kiri: Pemilihan Anggota & Bulan -->
+                    <div class="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-5 h-fit">
+                        <div>
+                            <label for="portal-select-anggota" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                1. Pilih Profil Anggota RT 003 RW 005
+                            </label>
+                            <select id="portal-select-anggota" onchange="handlePortalAnggotaChange()" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+
+                        <!-- Info Kartu Profil Anggota Terpilih -->
+                        <div id="portal-member-card" class="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div id="portal-member-avatar" class="w-11 h-11 rounded-full bg-emerald-500 text-slate-950 font-heading font-extrabold flex items-center justify-center text-base shrink-0">
+                                    AF
+                                </div>
+                                <div>
+                                    <h4 id="portal-member-name" class="font-bold text-sm sm:text-base">-</h4>
+                                    <p id="portal-member-role" class="text-xs text-emerald-400">-</p>
+                                </div>
+                            </div>
+                            <button onclick="copyPortalMemberLink()" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition" title="Salin Tautan Tagihan Personal">
+                                <i data-lucide="link" class="w-3.5 h-3.5"></i> Link Tagihan
+                            </button>
+                        </div>
+
+                        <!-- Pilih Bulan Pembayaran (Bisa Multi-Bulan) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    2. Pilih Bulan Iuran (<span id="portal-year-label">2026</span>)
+                                </label>
+                                <span id="portal-rate-badge" class="text-xs font-semibold text-emerald-600">Rp 10.000 / bln</span>
+                            </div>
+                            <div id="portal-months-grid" class="grid grid-cols-3 gap-2">
+                                <!-- Rendered via JS -->
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2">
+                                <i data-lucide="info" class="w-3 h-3 inline mr-0.5"></i> Bulan hijau sudah lunas. Anda dapat memilih 1 atau beberapa bulan sekaligus.
+                            </p>
+                        </div>
+
+                        <!-- Riwayat Pembayaran Anggota Ini -->
+                        <div class="pt-4 border-t border-slate-100">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Riwayat Pembayaran Anda</h4>
+                            <div id="portal-member-history" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Kartu QRIS Dinamis & Konfirmasi Bayar -->
+                    <div class="lg:col-span-6 bg-white rounded-2xl p-6 border-2 border-emerald-500/40 shadow-md flex flex-col justify-between space-y-5">
+                        <div>
+                            <!-- Merchant Header -->
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">QRIS STANDAR NASIONAL</span>
+                                    <h3 id="portal-merchant-name" class="font-heading font-bold text-base text-slate-900">KAS PEMUDA RT 03/05 GUNUNGJAYA</h3>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-bold" id="portal-ref-code">INV-003-000</span>
+                            </div>
+
+                            <!-- Rincian Tagihan -->
+                            <div class="mt-4 bg-emerald-50/70 border border-emerald-100 rounded-xl p-4 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs text-slate-600">Total Tagihan (<span id="portal-selected-count">0</span> Bulan):</p>
+                                    <p id="portal-selected-months-text" class="text-xs font-semibold text-emerald-800 mt-0.5">Pilih minimal 1 bulan</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Nominal Pas</span>
+                                    <span id="portal-total-amount" class="font-heading text-2xl font-extrabold text-emerald-700">Rp 0</span>
+                                </div>
+                            </div>
+
+                            <!-- Area Tampilan Kode QRIS -->
+                            <div id="portal-qris-box" class="mt-5 flex flex-col items-center justify-center p-5 rounded-2xl bg-slate-50 border-2 border-dashed border-emerald-400 qris-frame">
+                                <div id="qris-visual-wrapper" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center min-h-[210px] min-w-[210px]">
+                                    <!-- Gambar QRIS Upload atau Canvas QRCode.js -->
+                                </div>
+                                <p class="text-xs font-semibold text-slate-700 mt-3 text-center">
+                                    Scan menggunakan GoPay, OVO, DANA, ShopeePay, LinkAja, atau Mobile Banking
+                                </p>
+                                <p id="portal-qris-type-hint" class="text-[11px] text-slate-500 mt-0.5 text-center">
+                                    Pastikan nominal transfer sesuai dengan Total Tagihan di atas.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Form Konfirmasi Pembayaran QRIS -->
+                        <div id="portal-confirm-section" class="space-y-3 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                    Lampirkan Bukti Screenshot QRIS <span class="text-slate-400 font-normal">(Opsional jika Mode Otomatis)</span>
+                                </label>
+                                <input type="file" id="portal-proof-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                            </div>
+
+                            <button id="btn-submit-qris" onclick="submitQrisPayment()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                                <span>Saya Sudah Bayar (Konfirmasi QRIS)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: BUKU KAS & CHECKLIST IURAN          -->
+        <!-- ========================================== -->
+        <section id="tab-keuangan" class="tab-content hidden space-y-6">
+            <!-- Sub-header & Export Actions -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div>
+                    <h2 class="font-heading text-xl font-bold text-slate-900">Buku Kas & Checklist Iuran Bulanan</h2>
+                    <p class="text-sm text-slate-500">Iuran wajib: <strong id="display-nominal-iuran" class="text-emerald-600">Rp 10.000</strong>/bulan • Mode: <strong id="display-verif-mode" class="text-slate-700">Verifikasi Otomatis</strong></p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openQrisSettingsModal()" class="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center gap-1.5">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i> Atur QRIS
+                    </button>
+                    <button onclick="exportKasCSV()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i> Unduh CSV
+                    </button>
+                    <button onclick="printLaporanKas()" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs sm:text-sm rounded-xl transition flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Antrean Verifikasi QRIS (Muncul jika ada pembayaran pending approval) -->
+            <div id="pending-verification-panel" class="hidden bg-amber-50/80 rounded-2xl border border-amber-200 p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="font-heading font-bold text-base text-amber-900 flex items-center gap-2">
+                            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600"></i>
+                            Antrean Verifikasi Pembayaran QRIS
+                        </h3>
+                        <p class="text-xs text-amber-700">Setujui pembayaran di bawah ini agar status anggota menjadi Lunas dan saldo kas bertambah.</p>
+                    </div>
+                </div>
+                <div id="pending-verification-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Status Pembayaran Iuran Bulanan Anggota -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-slate-900 flex items-center gap-2">
+                            <i data-lucide="clipboard-check" class="w-5 h-5 text-emerald-600"></i>
+                            Status Iuran Per Anggota
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Terhubung langsung dengan Portal QRIS Anggota & Buku Kas Utama.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="filter-bulan-iuran" class="text-xs font-semibold text-slate-600">Pilih Bulan:</label>
+                        <select id="filter-bulan-iuran" onchange="renderIuranTable()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-semibold">No</th>
+                                <th class="py-3.5 px-4 font-semibold">Nama Anggota</th>
+                                <th class="py-3.5 px-4 font-semibold">Status & Metode</th>
+                                <th class="py-3.5 px-4 font-semibold">Ref / Waktu Bayar</th>
+                                <th class="py-3.5 px-4 font-semibold text-right">Aksi Cepat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="iuran-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rendered via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Form Pencatatan Transaksi Kas & Riwayat Mutasi -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Tambah Transaksi -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm h-fit">
+                    <h3 class="font-heading font-bold text-lg text-slate-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="plus-square" class="w-5 h-5 text-emerald-600"></i>
+                        Catat Transaksi Kas Manual
+                    </h3>
+                    <form id="form-transaksi" onsubmit="handleAddTransaksi(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Transaksi</label>
+                            <input type="date" id="trx-tanggal" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Transaksi</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="trx-jenis" value="masuk" checked class="peer sr-only" onchange="updateKategoriOptions()">
+                                    <div class="text-center py-2.5 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                                        + Pemasukan
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="trx-jenis" value="keluar" class="peer sr-only" onchange="updateKategoriOptions()">
+                                    <div class="text-center py-2.5 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                                        - Pengeluaran
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                            <select id="trx-kategori" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
+                            <input type="number" id="trx-nominal" min="500" step="500" placeholder="Contoh: 50000" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Uraian</label>
+                            <input type="text" id="trx-keterangan" placeholder="Contoh: Donasi Bapak Ketua RT 003" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                            <i data-lucide="save" class="w-4 h-4"></i> Simpan Transaksi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Riwayat Mutasi Kas -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-heading font-bold text-lg text-slate-900">Buku Kas Utama (Mutasi QRIS & Tunai)</h3>
+                            <p class="text-xs text-slate-500">Setiap pembayaran QRIS otomatis tercatat dengan kode referensi transaksi</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button onclick="setFilterMutasi('semua')" id="mutasi-filter-semua" class="mutasi-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm">Semua</button>
+                            <button onclick="setFilterMutasi('qris')" id="mutasi-filter-qris" class="mutasi-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">QRIS</button>
+                            <button onclick="setFilterMutasi('masuk')" id="mutasi-filter-masuk" class="mutasi-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Masuk</button>
+                            <button onclick="setFilterMutasi('keluar')" id="mutasi-filter-keluar" class="mutasi-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Keluar</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto flex-grow">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-semibold">Tanggal</th>
+                                    <th class="py-3 px-4 font-semibold">Uraian & Metode</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Nominal</th>
+                                    <th class="py-3 px-4 font-semibold text-center">Bukti / Hapus</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mutasi-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: DATA ANGGOTA (ADMINISTRASI)         -->
+        <!-- ========================================== -->
+        <section id="tab-anggota" class="tab-content hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-heading text-xl font-bold text-slate-900">Database Pemuda Pemudi RT 003 RW 005</h2>
+                    <p class="text-sm text-slate-500">Kelola anggota, akses bayar QRIS personal, dan kirim link tagihan via WhatsApp.</p>
+                </div>
+                <button onclick="openAnggotaModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Anggota Baru
+                </button>
+            </div>
+
+            <!-- Filter & Search Bar -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-3 text-slate-400"></i>
+                    <input type="text" id="search-anggota" oninput="renderAnggotaTable()" placeholder="Cari nama anggota..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <select id="filter-jabatan" onchange="renderAnggotaTable()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="semua">Semua Jabatan</option>
+                        <option value="Ketua">Ketua</option>
+                        <option value="Wakil Ketua">Wakil Ketua</option>
+                        <option value="Sekretaris">Sekretaris</option>
+                        <option value="Bendahara">Bendahara</option>
+                        <option value="Seksi Humas">Seksi Humas</option>
+                        <option value="Seksi Olahraga">Seksi Olahraga</option>
+                        <option value="Seksi Kerohanian">Seksi Kerohanian</option>
+                        <option value="Anggota">Anggota</option>
+                    </select>
+                </div>
+                <div>
+                    <select id="filter-status-anggota" onchange="renderAnggotaTable()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="semua">Semua Status Keaktifan</option>
+                        <option value="Aktif">Aktif</option>
+                        <option value="Non-Aktif">Non-Aktif (Merantau/Kuliah)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tabel Anggota -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-semibold">No</th>
+                                <th class="py-3.5 px-4 font-semibold">Nama Lengkap</th>
+                                <th class="py-3.5 px-4 font-semibold">Jabatan</th>
+                                <th class="py-3.5 px-4 font-semibold">Kontak WA</th>
+                                <th class="py-3.5 px-4 font-semibold">Rekap Lunas (<span id="anggota-year-col">2026</span>)</th>
+                                <th class="py-3.5 px-4 font-semibold text-right">QRIS & Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="anggota-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rendered via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: JADWAL KEGIATAN & RAPAT             -->
+        <!-- ========================================== -->
+        <section id="tab-kegiatan" class="tab-content hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-heading text-xl font-bold text-slate-900">Agenda Kegiatan & Rapat Rutin</h2>
+                    <p class="text-sm text-slate-500">Jadwal kumpulan rutin, kerja bakti lingkungan, dan kepanitiaan RT 003 RW 005 Gunungjaya.</p>
+                </div>
+                <button onclick="openKegiatanModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i> Tambah Agenda
+                </button>
+            </div>
+
+            <div id="kegiatan-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Rendered via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 6: NOTULENSI & DRAF SURAT              -->
+        <!-- ========================================== -->
+        <section id="tab-administrasi" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Generator Surat Undangan Rapat -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="font-heading font-bold text-lg text-slate-900">Pembuat Draf Surat Undangan</h3>
+                            <p class="text-xs text-slate-500">Otomatis dengan Kop Resmi Pemuda Pemudi RT 003 RW 005 Gunungjaya</p>
+                        </div>
+                        <i data-lucide="mail-open" class="w-6 h-6 text-emerald-600"></i>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Surat</label>
+                            <input type="text" id="surat-nomor" value="005/PP-RT03RW05/XII/2026" oninput="updatePreviewSurat()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Perihal / Acara</label>
+                            <input type="text" id="surat-perihal" value="Undangan Rapat Rutin & Laporan Kas QRIS" oninput="updatePreviewSurat()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Hari, Tanggal</label>
+                            <input type="text" id="surat-tanggal" value="Sabtu, 20 Desember 2026" oninput="updatePreviewSurat()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Waktu</label>
+                            <input type="text" id="surat-waktu" value="19.30 WIB (Ba'da Isya) - Selesai" oninput="updatePreviewSurat()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat</label>
+                            <input type="text" id="surat-tempat" value="Balai Pertemuan / Kediaman Ketua RT 003 RW 005 Gunungjaya" oninput="updatePreviewSurat()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Agenda Pembahasan</label>
+                            <textarea id="surat-agenda" rows="2" oninput="updatePreviewSurat()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">1. Laporan Kas & Evaluasi Iuran QRIS&#10;2. Rencana Kerja Bakti Lingkungan&#10;3. Lain-lain</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Preview Surat -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pratinjau Teks Surat / WA</span>
+                            <div class="flex gap-2">
+                                <button onclick="copySuratText()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Teks
+                                </button>
+                                <button onclick="printSuratResmi()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Surat
+                                </button>
+                            </div>
+                        </div>
+                        <pre id="surat-preview-box" class="text-xs font-mono text-slate-700 whitespace-pre-wrap bg-white p-3.5 rounded-lg border border-slate-200 max-h-60 overflow-y-auto"></pre>
+                    </div>
+                </div>
+
+                <!-- Arsip Notulensi Rapat & Pengumuman -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                            <div>
+                                <h3 class="font-heading font-bold text-lg text-slate-900">Arsip Notulensi & Pengumuman</h3>
+                                <p class="text-xs text-slate-500">Catatan hasil musyawarah & keputusan organisasi</p>
+                            </div>
+                            <button onclick="openNotulenModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tulis Notulen
+                            </button>
+                        </div>
+
+                        <div id="notulen-list" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                            <!-- Rendered via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="font-semibold text-slate-700">Pemuda Pemudi RT 003 RW 005 Gunungjaya</span>
+            </div>
+            <p>Sistem Administrasi & Pembayaran Iuran QRIS Terpadu • Tersimpan Otomatis di Perangkat.</p>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODALS                                     -->
+    <!-- ========================================== -->
+
+    <!-- Modal 1: Pengaturan QRIS Kas RT & Nominal Iuran -->
+    <div id="modalQrisSettings" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl my-8">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900">Pengaturan QRIS Kas & Iuran</h3>
+                </div>
+                <button onclick="closeModal('modalQrisSettings')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveQrisSettings(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Merchant / Kas QRIS</label>
+                        <input type="text" id="set-merchant-name" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Iuran Wajib / Bulan (Rp)</label>
+                        <input type="number" id="set-nominal-iuran" min="1000" step="500" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-emerald-700">
+                    </div>
+                </div>
+
+                <!-- Pilihan Sumber Gambar QRIS -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Sumber Kode QRIS Kas RT 003 RW 005</label>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="set-qris-mode" value="dynamic_payload" onchange="toggleQrisSettingMode()" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-center">
+                                Generator QR Otomatis (EMVCo / Ref)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="set-qris-mode" value="uploaded_image" onchange="toggleQrisSettingMode()" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-center">
+                                Upload Gambar QRIS Kas
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Input Mode Payload EMVCo -->
+                    <div id="qris-mode-payload-box" class="space-y-2">
+                        <label class="block text-xs font-medium text-slate-600">String Payload QRIS EMVCo (Opsional, kosongkan untuk QR otomatis berbasis referensi):</label>
+                        <textarea id="set-qris-payload" rows="2" placeholder="Contoh: 00020101021126570011ID.CO.BRI.WWW0118936000020000000000..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono"></textarea>
+                    </div>
+
+                    <!-- Input Mode Upload Gambar -->
+                    <div id="qris-mode-image-box" class="hidden space-y-2">
+                        <label class="block text-xs font-medium text-slate-600">Pilih Foto / Gambar QRIS dari Galeri HP atau Komputer:</label>
+                        <input type="file" id="set-qris-file" accept="image/*" onchange="previewUploadedQrisSetting(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700">
+                        <div id="set-qris-img-preview-wrap" class="hidden mt-2 flex flex-col items-center bg-white p-3 rounded-xl border border-slate-200">
+                            <img id="set-qris-img-preview" src="" alt="Preview QRIS" class="max-h-36 object-contain rounded-lg">
+                            <button type="button" onclick="clearUploadedQrisImage()" class="text-[11px] text-rose-600 font-semibold mt-1.5">Hapus Gambar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode Verifikasi Pembayaran -->
+                <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-900">Mode Verifikasi Otomatis Langsung Lunas</h4>
+                        <p class="text-[11px] text-slate-600 mt-0.5">Jika aktif, konfirmasi QRIS dari anggota langsung mengubah status menjadi LUNAS & masuk Buku Kas.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="set-auto-verify" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modalQrisSettings')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl">Simpan Pengaturan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: E-Kwitansi / Bukti Lunas Digital QRIS -->
+    <div id="modalReceipt" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 relative">
+            <button onclick="closeModal('modalReceipt')" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
+            <div class="text-center border-b border-dashed border-slate-200 pb-4">
+                <div id="receipt-icon-bg" class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2.5">
+                    <i data-lucide="badge-check" class="w-8 h-8"></i>
+                </div>
+                <span id="receipt-status-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">PEMBAYARAN LUNAS</span>
+                <h3 class="font-heading font-bold text-lg text-slate-900 mt-2">E-Kwitansi Iuran Kas</h3>
+                <p class="text-xs text-slate-500">Pemuda Pemudi RT 003 RW 005 Gunungjaya</p>
+            </div>
+
+            <div class="py-4 space-y-2.5 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">No. Referensi</span>
+                    <span id="rec-ref" class="font-mono font-bold text-slate-900">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Nama Anggota</span>
+                    <span id="rec-nama" class="font-bold text-slate-900">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Periode Bulan</span>
+                    <span id="rec-bulan" class="font-semibold text-emerald-700 text-right max-w-[180px]">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Metode Bayar</span>
+                    <span id="rec-metode" class="font-semibold text-slate-800">QRIS Otomatis</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Waktu Tercatat</span>
+                    <span id="rec-waktu" class="text-slate-700">-</span>
+                </div>
+                <div class="pt-2.5 border-t border-slate-100 flex justify-between items-center">
+                    <span class="font-bold text-slate-700">Total Dibayar</span>
+                    <span id="rec-nominal" class="font-heading text-lg font-extrabold text-emerald-600">Rp 0</span>
+                </div>
+            </div>
+
+            <div id="rec-proof-container" class="hidden mb-4">
+                <p class="text-[11px] font-semibold text-slate-500 mb-1">Lampiran Bukti Transfer:</p>
+                <img id="rec-proof-img" src="" alt="Bukti Transfer" class="w-full max-h-36 object-contain rounded-xl border border-slate-200 bg-slate-50">
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="copyReceiptText()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Bukti
+                </button>
+                <button onclick="closeModal('modalReceipt')" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition">
+                    Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Tambah/Edit Anggota -->
+    <div id="modalAnggota" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 id="modalAnggotaTitle" class="font-heading font-bold text-lg text-slate-900">Tambah Anggota Baru</h3>
+                <button onclick="closeModal('modalAnggota')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-anggota" onsubmit="handleSaveAnggota(event)" class="space-y-4">
+                <input type="hidden" id="anggota-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="anggota-nama" required placeholder="Contoh: Ahmad Fauzi" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan Kepengurusan</label>
+                    <select id="anggota-jabatan" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Ketua">Ketua</option>
+                        <option value="Wakil Ketua">Wakil Ketua</option>
+                        <option value="Sekretaris">Sekretaris</option>
+                        <option value="Bendahara">Bendahara</option>
+                        <option value="Seksi Humas">Seksi Humas</option>
+                        <option value="Seksi Olahraga">Seksi Olahraga</option>
+                        <option value="Seksi Kerohanian">Seksi Kerohanian</option>
+                        <option value="Anggota" selected>Anggota</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp</label>
+                    <input type="tel" id="anggota-wa" required placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Keaktifan</label>
+                    <select id="anggota-status" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Aktif">Aktif (Wajib Iuran)</option>
+                        <option value="Non-Aktif">Non-Aktif (Merantau / Kuliah Luar Kota)</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modalAnggota')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Tambah Kegiatan -->
+    <div id="modalKegiatan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-heading font-bold text-lg text-slate-900">Tambah Agenda / Kegiatan</h3>
+                <button onclick="closeModal('modalKegiatan')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-kegiatan" onsubmit="handleSaveKegiatan(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kegiatan / Rapat</label>
+                    <input type="text" id="keg-judul" required placeholder="Contoh: Kerja Bakti Saluran Air RT 003" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                        <input type="date" id="keg-tanggal" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Waktu</label>
+                        <input type="text" id="keg-waktu" required placeholder="07.30 WIB" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi</label>
+                    <input type="text" id="keg-lokasi" required placeholder="Pos Ronda RT 003 RW 005 Gunungjaya" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                    <select id="keg-kategori" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <option value="Rapat Rutin">Rapat Rutin</option>
+                        <option value="Sosial & Lingkungan">Sosial & Lingkungan</option>
+                        <option value="Olahraga & Seni">Olahraga & Seni</option>
+                        <option value="Hari Besar">Peringatan Hari Besar</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Singkat</label>
+                    <textarea id="keg-deskripsi" rows="2" required placeholder="Detail perlengkapan atau catatan untuk anggota..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modalKegiatan')" class="px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold text-sm rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2.5 bg-emerald-600 text-white font-semibold text-sm rounded-xl">Simpan Agenda</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 5: Tambah Notulensi -->
+    <div id="modalNotulen" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-heading font-bold text-lg text-slate-900">Tulis Notulensi / Pengumuman</h3>
+                <button onclick="closeModal('modalNotulen')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-notulen" onsubmit="handleSaveNotulen(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Notulensi / Pengumuman</label>
+                    <input type="text" id="not-judul" required placeholder="Contoh: Hasil Rapat Pembentukan Panitia HUT RI" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                        <input type="date" id="not-tanggal" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Notulis / Penulis</label>
+                        <input type="text" id="not-penulis" required value="Sekretaris" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Isi Keputusan / Catatan Rapat</label>
+                    <textarea id="not-isi" rows="4" required placeholder="Tuliskan poin-poin hasil rapat atau pengumuman penting..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modalNotulen')" class="px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold text-sm rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2.5 bg-emerald-600 text-white font-semibold text-sm rounded-xl">Simpan Arsip</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 6: Konfirmasi Custom -->
+    <div id="modalConfirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirmTitle" class="font-heading font-bold text-lg text-slate-900">Konfirmasi</h3>
+            <p id="confirmMessage" class="text-sm text-slate-500 mt-1 mb-5">Apakah Anda yakin ingin melanjutkan?</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeModal('modalConfirm')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl w-full">Batal</button>
+                <button id="confirmYesBtn" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl w-full">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Print Area -->
+    <div id="printArea" class="hidden"></div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT LOGIC & STATE MANAGEMENT        -->
+    <!-- ========================================== -->
+    <script>
+        // --- 1. KONSTANTA & DATA DEFAULT ---
+        const STORAGE_KEY = 'sipemuda_qris_rt003_rw005_gunungjaya_v2';
+
+        const NAMA_BULAN = [
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+        ];
+        const NAMA_BULAN_SINGKAT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+        function getCurrentYearMonth() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+        }
+
+        function formatYearMonthIndo(ym) {
+            const [y, m] = ym.split('-');
+            return `${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function formatYearMonthShort(ym) {
+            const [y, m] = ym.split('-');
+            return `${NAMA_BULAN_SINGKAT[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function getInitialData() {
+            const currentYM = getCurrentYearMonth();
+            const year = currentYM.split('-')[0];
+            const prevMonthNum = Math.max(1, parseInt(currentYM.split('-')[1], 10) - 1);
+            const prevYM = `${year}-${String(prevMonthNum).padStart(2, '0')}`;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            return {
+                settings: {
+                    nominalIuran: 10000,
+                    merchantName: 'KAS PEMUDA RT 03/05 GUNUNGJAYA',
+                    qrisMode: 'dynamic_payload', // 'dynamic_payload' | 'uploaded_image'
+                    qrisPayload: '',
+                    qrisImageBase64: '',
+                    autoVerifyQris: true
+                },
+                anggota: [
+                    { id: 'A1', nama: 'Ahmad Fauzi', jabatan: 'Ketua', wa: '081228110001', status: 'Aktif' },
+                    { id: 'A2', nama: 'Dimas Pratama', jabatan: 'Wakil Ketua', wa: '081228110002', status: 'Aktif' },
+                    { id: 'A3', nama: 'Siti Nurhaliza', jabatan: 'Sekretaris', wa: '081228110003', status: 'Aktif' },
+                    { id: 'A4', nama: 'Rina Wulandari', jabatan: 'Bendahara', wa: '081228110004', status: 'Aktif' },
+                    { id: 'A5', nama: 'Bagas Saputra', jabatan: 'Seksi Humas', wa: '081228110005', status: 'Aktif' },
+                    { id: 'A6', nama: 'Eko Prasetyo', jabatan: 'Seksi Olahraga', wa: '081228110006', status: 'Aktif' },
+                    { id: 'A7', nama: 'Dewi Lestari', jabatan: 'Seksi Kerohanian', wa: '081228110007', status: 'Aktif' },
+                    { id: 'A8', nama: 'Fitriani', jabatan: 'Anggota', wa: '081228110008', status: 'Aktif' },
+                    { id: 'A9', nama: 'Hendra Wijaya', jabatan: 'Anggota', wa: '081228110009', status: 'Aktif' },
+                    { id: 'A10', nama: 'Galih Permana', jabatan: 'Anggota', wa: '081228110010', status: 'Non-Aktif' }
+                ],
+                // Rekaman status iuran terstruktur per bulan & anggota:
+                // iuranRecords["2026-12"]["A1"] = { status: 'lunas', metode: 'QRIS Otomatis', ref: 'INV-003-202612-101', waktu: '02 Des 2026, 19:20', nominal: 10000, proofBase64: '' }
+                iuranRecords: {
+                    [currentYM]: {
+                        'A1': { status: 'lunas', metode: 'QRIS Otomatis', ref: `INV-003-${currentYM.replace('-','')}-101`, waktu: `${formatTanggalIndo(`${currentYM}-02`)}, 19:20`, nominal: 10000, proofBase64: '' },
+                        'A2': { status: 'lunas', metode: 'QRIS Otomatis', ref: `INV-003-${currentYM.replace('-','')}-102`, waktu: `${formatTanggalIndo(`${currentYM}-03`)}, 20:15`, nominal: 10000, proofBase64: '' },
+                        'A3': { status: 'lunas', metode: 'QRIS Otomatis', ref: `INV-003-${currentYM.replace('-','')}-103`, waktu: `${formatTanggalIndo(`${currentYM}-04`)}, 14:10`, nominal: 10000, proofBase64: '' },
+                        'A4': { status: 'lunas', metode: 'Tunai', ref: `TUNAI-${currentYM.replace('-','')}-004`, waktu: `${formatTanggalIndo(`${currentYM}-05`)}, 18:30`, nominal: 10000, proofBase64: '' },
+                        'A5': { status: 'lunas', metode: 'QRIS Otomatis', ref: `INV-003-${currentYM.replace('-','')}-105`, waktu: `${formatTanggalIndo(`${currentYM}-06`)}, 21:05`, nominal: 10000, proofBase64: '' }
+                    }
+                },
+                transaksi: [
+                    {
+                        id: 'T-INIT-1',
+                        tanggal: `${currentYM}-01`,
+                        jenis: 'masuk',
+                        kategori: 'Saldo Awal / Donasi',
+                        metode: 'Tunai',
+                        ref: 'SALDO-AWAL',
+                        nominal: 850000,
+                        keterangan: 'Saldo awal kas periode kepengurusan & donasi warga RT 003 RW 005'
+                    },
+                    {
+                        id: 'T-INIT-2',
+                        tanggal: `${currentYM}-02`,
+                        jenis: 'masuk',
+                        kategori: 'Iuran Rutin',
+                        metode: 'QRIS Otomatis',
+                        ref: `INV-003-${currentYM.replace('-','')}-101`,
+                        anggotaId: 'A1',
+                        nominal: 10000,
+                        keterangan: `Iuran Wajib (${formatYearMonthIndo(currentYM)}) - Ahmad Fauzi`
+                    },
+                    {
+                        id: 'T-INIT-3',
+                        tanggal: `${currentYM}-03`,
+                        jenis: 'masuk',
+                        kategori: 'Iuran Rutin',
+                        metode: 'QRIS Otomatis',
+                        ref: `INV-003-${currentYM.replace('-','')}-102`,
+                        anggotaId: 'A2',
+                        nominal: 10000,
+                        keterangan: `Iuran Wajib (${formatYearMonthIndo(currentYM)}) - Dimas Pratama`
+                    },
+                    {
+                        id: 'T-INIT-4',
+                        tanggal: `${currentYM}-04`,
+                        jenis: 'masuk',
+                        kategori: 'Iuran Rutin',
+                        metode: 'QRIS Otomatis',
+                        ref: `INV-003-${currentYM.replace('-','')}-103`,
+                        anggotaId: 'A3',
+                        nominal: 10000,
+                        keterangan: `Iuran Wajib (${formatYearMonthIndo(currentYM)}) - Siti Nurhaliza`
+                    },
+                    {
+                        id: 'T-INIT-5',
+                        tanggal: `${currentYM}-05`,
+                        jenis: 'masuk',
+                        kategori: 'Iuran Rutin',
+                        metode: 'Tunai',
+                        ref: `TUNAI-${currentYM.replace('-','')}-004`,
+                        anggotaId: 'A4',
+                        nominal: 10000,
+                        keterangan: `Iuran Wajib (${formatYearMonthIndo(currentYM)}) - Rina Wulandari`
+                    },
+                    {
+                        id: 'T-INIT-6',
+                        tanggal: `${currentYM}-06`,
+                        jenis: 'masuk',
+                        kategori: 'Iuran Rutin',
+                        metode: 'QRIS Otomatis',
+                        ref: `INV-003-${currentYM.replace('-','')}-105`,
+                        anggotaId: 'A5',
+                        nominal: 10000,
+                        keterangan: `Iuran Wajib (${formatYearMonthIndo(currentYM)}) - Bagas Saputra`
+                    },
+                    {
+                        id: 'T-INIT-7',
+                        tanggal: todayStr,
+                        jenis: 'keluar',
+                        kategori: 'Konsumsi Rapat',
+                        metode: 'Tunai',
+                        ref: 'KELUAR-001',
+                        nominal: 65000,
+                        keterangan: 'Konsumsi kopi & gorengan rapat koordinasi bulanan'
+                    }
+                ],
+                kegiatan: [
+                    {
+                        id: 'K1',
+                        judul: 'Rapat Rutin Bulanan & Evaluasi Kas QRIS',
+                        tanggal: todayStr,
+                        waktu: '19.30 WIB',
+                        lokasi: 'Rumah Ketua RT 003 RW 005 Gunungjaya',
+                        kategori: 'Rapat Rutin',
+                        deskripsi: 'Pembahasan laporan keuangan kas pemuda, sosialisasi pembayaran iuran via QRIS, dan agenda kerja bakti.'
+                    },
+                    {
+                        id: 'K2',
+                        judul: 'Kerja Bakti Bersih Lingkungan & Selokan',
+                        tanggal: '2026-12-27',
+                        waktu: '07.00 WIB',
+                        lokasi: 'Gapura Masuk RT 003 RW 005 Gunungjaya',
+                        kategori: 'Sosial & Lingkungan',
+                        deskripsi: 'Diharapkan seluruh pemuda membawa peralatan kebersihan (sabit, cangkul, sapu lidi).'
+                    },
+                    {
+                        id: 'K3',
+                        judul: 'Latihan Rutin Voli & Badminton Pemuda',
+                        tanggal: '2026-12-30',
+                        waktu: '16.00 WIB',
+                        lokasi: 'Lapangan Voli RW 005 Gunungjaya',
+                        kategori: 'Olahraga & Seni',
+                        deskripsi: 'Persiapan turnamen persahabatan antar RT se-Desa Gunungjaya.'
+                    }
+                ],
+                notulensi: [
+                    {
+                        id: 'N1',
+                        judul: 'Penerapan Pembayaran Iuran Kas via QRIS Terpadu',
+                        tanggal: `${currentYM}-01`,
+                        penulis: 'Siti Nurhaliza (Sekretaris)',
+                        isi: '1. Disepakati bersama bahwa iuran wajib anggota aktif Pemuda Pemudi RT 003 RW 005 Gunungjaya sebesar Rp 10.000/bulan.\n2. Pembayaran kini dapat dilakukan secara mandiri melalui QRIS Kas Pemuda yang terhubung langsung ke profil masing-masing anggota.\n3. Anggota yang merantau/kuliah luar kota berstatus Non-Aktif sementara.'
+                    }
+                ]
+            };
+        }
+
+        // State Global Aplikasi
+        let appData = loadData();
+        let currentMutasiFilter = 'semua';
+        let kasChartInstance = null;
+
+        // State Portal Bayar QRIS Anggota
+        let portalSelectedAnggotaId = '';
+        let portalSelectedMonths = []; // array of "YYYY-MM"
+        let portalCurrentRefCode = '';
+        let tempUploadedQrisBase64 = '';
+        let lastReceiptText = '';
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed.iuranRecords) parsed.iuranRecords = {};
+                    return parsed;
+                }
+            } catch (e) {
+                console.error("Gagal memuat data dari localStorage:", e);
+            }
+            const initial = getInitialData();
+            saveData(initial);
+            return initial;
+        }
+
+        function saveData(data = appData) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                showToast('Penyimpanan penuh! Hapus beberapa lampiran gambar lama.', 'error');
+            }
+        }
+
+        // --- 2. HELPER FORMAT & UI ---
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0
+            }).format(angka);
+        }
+
+        function formatTanggalIndo(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-');
+            return `${d} ${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function getCurrentDateTimeIndo() {
+            const now = new Date();
+            const tgl = formatTanggalIndo(now.toISOString().split('T')[0]);
+            const jam = String(now.getHours()).padStart(2, '0');
+            const mnt = String(now.getMinutes()).padStart(2, '0');
+            return `${tgl}, ${jam}:${mnt}`;
+        }
+
+        function formatWaLink(wa) {
+            let clean = wa.replace(/\D/g, '');
+            if (clean.startsWith('0')) {
+                clean = '62' + clean.substring(1);
+            }
+            return `https://wa.me/${clean}`;
+        }
+
+        function getPortalShareUrl(anggotaId, ym = getCurrentYearMonth()) {
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            return `${baseUrl}?bayar=${encodeURIComponent(anggotaId)}&bulan=${encodeURIComponent(ym)}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-slate-900 border-emerald-500' : 'bg-rose-900 border-rose-500';
+            const iconName = type === 'success' ? 'check-circle-2' : 'alert-circle';
+            const iconColor = type === 'success' ? 'text-emerald-400' : 'text-rose-400';
+
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons({ nodes: [el] });
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function customConfirm(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const yesBtn = document.getElementById('confirmYesBtn');
+            yesBtn.onclick = () => {
+                closeModal('modalConfirm');
+                onConfirm();
+            };
+            openModal('modalConfirm');
+        }
+
+        // --- 3. NAVIGASI TAB ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.add('tab-active');
+                activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+            }
+
+            if (tabName === 'dashboard') {
+                renderDashboard();
+            } else if (tabName === 'portal') {
+                renderPortalAnggota();
+            } else if (tabName === 'keuangan') {
+                renderPendingVerifications();
+                renderIuranTable();
+                renderMutasiTable();
+            } else if (tabName === 'anggota') {
+                renderAnggotaTable();
+            } else if (tabName === 'kegiatan') {
+                renderKegiatanGrid();
+            } else if (tabName === 'administrasi') {
+                updatePreviewSurat();
+                renderNotulenList();
+            }
+            lucide.createIcons();
+        }
+
+        // Helper membuka Portal Bayar langsung untuk anggota & bulan tertentu
+        function openPortalForMember(anggotaId, ym = null) {
+            portalSelectedAnggotaId = anggotaId;
+            if (ym) {
+                const rec = appData.iuranRecords[ym]?.[anggotaId];
+                if (!rec || rec.status === 'belum') {
+                    portalSelectedMonths = [ym];
+                } else {
+                    portalSelectedMonths = [];
+                }
+            } else {
+                portalSelectedMonths = [];
+            }
+            switchTab('portal');
+        }
+
+        // --- 4. HITUNG ANTREAN PENDING VERIFIKASI ---
+        function getAllPendingRecords() {
+            const pending = [];
+            Object.entries(appData.iuranRecords).forEach(([ym, membersObj]) => {
+                Object.entries(membersObj).forEach(([anggotaId, rec]) => {
+                    if (rec && rec.status === 'pending') {
+                        const anggota = appData.anggota.find(a => a.id === anggotaId);
+                        pending.push({
+                            ym,
+                            anggotaId,
+                            anggotaNama: anggota ? anggota.nama : 'Anggota Terhapus',
+                            ...rec
+                        });
+                    }
+                });
+            });
+            return pending;
+        }
+
+        function updatePendingBadges() {
+            const pending = getAllPendingRecords();
+            const count = pending.length;
+
+            const navBadge = document.getElementById('badge-pending-nav');
+            const dashAlert = document.getElementById('dash-pending-alert');
+            const dashCount = document.getElementById('dash-pending-count');
+
+            if (count > 0) {
+                navBadge.textContent = count;
+                navBadge.classList.remove('hidden');
+                dashCount.textContent = count;
+                dashAlert.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+                dashAlert.classList.add('hidden');
+            }
+        }
+
+        // --- 5. RENDER DASHBOARD & GRAFIK ---
+        function renderDashboard() {
+            updatePendingBadges();
+
+            const currentYM = getCurrentYearMonth();
+            let totalMasuk = 0;
+            let totalKeluar = 0;
+            let bulanMasuk = 0;
+            let bulanKeluar = 0;
+
+            appData.transaksi.forEach(t => {
+                const nom = Number(t.nominal);
+                if (t.jenis === 'masuk') {
+                    totalMasuk += nom;
+                    if (t.tanggal.startsWith(currentYM)) bulanMasuk += nom;
+                } else {
+                    totalKeluar += nom;
+                    if (t.tanggal.startsWith(currentYM)) bulanKeluar += nom;
+                }
+            });
+
+            const saldoAkhir = totalMasuk - totalKeluar;
+            const anggotaAktif = appData.anggota.filter(a => a.status === 'Aktif');
+            const monthRecords = appData.iuranRecords[currentYM] || {};
+
+            let lunasCount = 0;
+            let qrisCount = 0;
+            let tunaiCount = 0;
+
+            anggotaAktif.forEach(a => {
+                const rec = monthRecords[a.id];
+                if (rec && rec.status === 'lunas') {
+                    lunasCount++;
+                    if (rec.metode && rec.metode.toLowerCase().includes('qris')) qrisCount++;
+                    else tunaiCount++;
+                }
+            });
+
+            const persenIuran = anggotaAktif.length > 0
+                ? Math.round((lunasCount / anggotaAktif.length) * 100)
+                : 0;
+
+            // Update Mode Verifikasi Badge
+            const modeBadge = document.getElementById('dash-mode-verif-badge');
+            if (appData.settings.autoVerifyQris) {
+                modeBadge.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5"></i> Verifikasi QRIS Otomatis Aktif`;
+                modeBadge.className = "inline-flex items-center gap-1 px-3 py-1 bg-emerald-500/25 border border-emerald-400/30 rounded-full text-xs font-semibold text-emerald-200";
+            } else {
+                modeBadge.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Mode Approval Bendahara`;
+                modeBadge.className = "inline-flex items-center gap-1 px-3 py-1 bg-amber-500/25 border border-amber-400/30 rounded-full text-xs font-semibold text-amber-200";
+            }
+
+            // Update Stat Cards
+            document.getElementById('stat-saldo').textContent = formatRupiah(saldoAkhir);
+            document.getElementById('stat-pemasukan').textContent = formatRupiah(bulanMasuk);
+            document.getElementById('stat-pengeluaran').textContent = formatRupiah(bulanKeluar);
+            document.getElementById('stat-anggota').textContent = `${lunasCount}/${anggotaAktif.length}`;
+            document.getElementById('stat-iuran-persen').textContent = `${persenIuran}% lunas (${qrisCount} QRIS, ${tunaiCount} Tunai)`;
+
+            document.getElementById('dash-qris-count-pill').textContent = `${qrisCount} via QRIS`;
+            document.getElementById('dash-tunai-count-pill').textContent = `${tunaiCount} Tunai`;
+
+            const labelBulan = formatYearMonthIndo(currentYM);
+            document.getElementById('stat-bulan-label-1').textContent = labelBulan;
+            document.getElementById('stat-bulan-label-2').textContent = labelBulan;
+            document.getElementById('dash-current-month-name').textContent = labelBulan;
+            document.getElementById('dash-iuran-fraction').textContent = `${lunasCount} / ${anggotaAktif.length} Anggota (${persenIuran}%)`;
+            document.getElementById('dash-iuran-bar').style.width = `${persenIuran}%`;
+
+            // Render Agenda Terdekat
+            const agendaListEl = document.getElementById('dashboard-agenda-list');
+            const sortedKegiatan = [...appData.kegiatan].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+            if (sortedKegiatan.length === 0) {
+                agendaListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Belum ada agenda terjadwal.</p>`;
+            } else {
+                agendaListEl.innerHTML = sortedKegiatan.slice(0, 4).map(k => `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-emerald-200 transition">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-100 text-emerald-700">${k.kategori}</span>
+                            <span class="text-[11px] font-semibold text-slate-500">${formatTanggalIndo(k.tanggal)}</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-800 leading-snug">${k.judul}</h4>
+                        <p class="text-xs text-slate-500 mt-1">${k.lokasi} (${k.waktu})</p>
+                    </div>
+                `).join('');
+            }
+
+            renderKasChart(totalMasuk, totalKeluar, bulanMasuk, bulanKeluar);
+        }
+
+        function renderKasChart(totalMasuk, totalKeluar, bulanMasuk, bulanKeluar) {
+            const ctx = document.getElementById('kasChart').getContext('2d');
+            if (kasChartInstance) {
+                kasChartInstance.destroy();
+            }
+
+            kasChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Bulan Ini', 'Total Keseluruhan'],
+                    datasets: [
+                        {
+                            label: 'Pemasukan (Rp)',
+                            data: [bulanMasuk, totalMasuk],
+                            backgroundColor: '#10b981',
+                            borderRadius: 8,
+                            barPercentage: 0.55
+                        },
+                        {
+                            label: 'Pengeluaran (Rp)',
+                            data: [bulanKeluar, totalKeluar],
+                            backgroundColor: '#f43f5e',
+                            borderRadius: 8,
+                            barPercentage: 0.55
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + formatRupiah(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11 },
+                                callback: function(val) {
+                                    return 'Rp ' + (val / 1000) + 'rb';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', weight: '600', size: 12 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 6. PORTAL BAYAR QRIS ANGGOTA (SELF-SERVICE) ---
+        function renderPortalAnggota() {
+            const selectEl = document.getElementById('portal-select-anggota');
+            const activeMembers = appData.anggota.filter(a => a.status === 'Aktif');
+            const listToUse = activeMembers.length > 0 ? activeMembers : appData.anggota;
+
+            if (listToUse.length === 0) {
+                selectEl.innerHTML = `<option value="">Belum ada data anggota</option>`;
+                return;
+            }
+
+            if (!portalSelectedAnggotaId || !listToUse.some(a => a.id === portalSelectedAnggotaId)) {
+                portalSelectedAnggotaId = listToUse[0].id;
+            }
+
+            selectEl.innerHTML = listToUse.map(a =>
+                `<option value="${a.id}" ${a.id === portalSelectedAnggotaId ? 'selected' : ''}>${a.nama} — (${a.jabatan})</option>`
+            ).join('');
+
+            const member = listToUse.find(a => a.id === portalSelectedAnggotaId);
+            const initials = member.nama.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+            document.getElementById('portal-member-avatar').textContent = initials;
+            document.getElementById('portal-member-name').textContent = member.nama;
+            document.getElementById('portal-member-role').textContent = `${member.jabatan} • RT 003 RW 005 Gunungjaya`;
+
+            const nominal = Number(appData.settings.nominalIuran);
+            document.getElementById('portal-rate-badge').textContent = `${formatRupiah(nominal)} / bln`;
+            document.getElementById('portal-merchant-name').textContent = appData.settings.merchantName || 'KAS PEMUDA RT 03/05 GUNUNGJAYA';
+
+            // Render Grid 12 Bulan Tahun Berjalan
+            const currentYM = getCurrentYearMonth();
+            const year = currentYM.split('-')[0];
+            document.getElementById('portal-year-label').textContent = year;
+
+            // Default pilih bulan berjalan jika belum lunas dan portalSelectedMonths kosong
+            if (portalSelectedMonths.length === 0) {
+                const curRec = appData.iuranRecords[currentYM]?.[member.id];
+                if (!curRec || curRec.status === 'belum') {
+                    portalSelectedMonths = [currentYM];
+                }
+            }
+
+            const monthsGrid = document.getElementById('portal-months-grid');
+            let gridHtml = '';
+
+            for (let m = 0; m < 12; m++) {
+                const ym = `${year}-${String(m + 1).padStart(2, '0')}`;
+                const rec = appData.iuranRecords[ym]?.[member.id];
+                const isSelected = portalSelectedMonths.includes(ym);
+
+                if (rec && rec.status === 'lunas') {
+                    gridHtml += `
+                        <button type="button" onclick="showReceiptModal('${member.id}', '${ym}')" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-left transition hover:bg-emerald-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold">${NAMA_BULAN_SINGKAT[m]}</span>
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            </div>
+                            <span class="text-[10px] font-semibold text-emerald-600 block mt-0.5">Lunas</span>
+                        </button>
+                    `;
+                } else if (rec && rec.status === 'pending') {
+                    gridHtml += `
+                        <button type="button" onclick="showReceiptModal('${member.id}', '${ym}')" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-left">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold">${NAMA_BULAN_SINGKAT[m]}</span>
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i>
+                            </div>
+                            <span class="text-[10px] font-semibold text-amber-600 block mt-0.5">Verifikasi</span>
+                        </button>
+                    `;
+                } else {
+                    const activeClass = isSelected
+                        ? 'bg-slate-900 border-slate-900 text-white shadow-sm ring-2 ring-emerald-500'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400';
+                    const subText = isSelected ? 'Dipilih' : 'Belum Bayar';
+                    const subColor = isSelected ? 'text-emerald-400' : 'text-slate-400';
+
+                    gridHtml += `
+                        <button type="button" onclick="togglePortalMonth('${ym}')" class="p-2.5 rounded-xl border text-left transition ${activeClass}">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold">${NAMA_BULAN_SINGKAT[m]}</span>
+                                <span class="w-3.5 h-3.5 rounded-full border ${isSelected ? 'bg-emerald-500 border-emerald-500' : 'border-slate-300'} inline-block"></span>
+                            </div>
+                            <span class="text-[10px] font-semibold ${subColor} block mt-0.5">${subText}</span>
+                        </button>
+                    `;
+                }
+            }
+            monthsGrid.innerHTML = gridHtml;
+
+            // Update Ringkasan Tagihan & Generate QRIS
+            updatePortalQrisCard(member);
+            renderPortalMemberHistory(member.id);
+            lucide.createIcons();
+        }
+
+        function handlePortalAnggotaChange() {
+            portalSelectedAnggotaId = document.getElementById('portal-select-anggota').value;
+            portalSelectedMonths = [];
+            renderPortalAnggota();
+        }
+
+        function togglePortalMonth(ym) {
+            const idx = portalSelectedMonths.indexOf(ym);
+            if (idx === -1) {
+                portalSelectedMonths.push(ym);
+            } else {
+                portalSelectedMonths.splice(idx, 1);
+            }
+            portalSelectedMonths.sort();
+            renderPortalAnggota();
+        }
+
+        function updatePortalQrisCard(member) {
+            const count = portalSelectedMonths.length;
+            const nominalPerBulan = Number(appData.settings.nominalIuran);
+            const totalAmount = count * nominalPerBulan;
+
+            // Buat Kode Referensi Unik Berbasis ID Anggota & Bulan
+            const cleanMemberNum = member.id.replace(/\D/g, '').padStart(2, '0');
+            const monthCode = count > 0 ? portalSelectedMonths[0].replace('-', '') : getCurrentYearMonth().replace('-', '');
+            const randSuffix = String((member.nama.length * 37 + count * 19) % 899 + 100);
+            portalCurrentRefCode = `INV-003-${cleanMemberNum}-${monthCode}-${randSuffix}`;
+
+            document.getElementById('portal-ref-code').textContent = portalCurrentRefCode;
+            document.getElementById('portal-selected-count').textContent = count;
+            document.getElementById('portal-total-amount').textContent = formatRupiah(totalAmount);
+
+            const btnSubmit = document.getElementById('btn-submit-qris');
+            const wrapper = document.getElementById('qris-visual-wrapper');
+            const hintEl = document.getElementById('portal-qris-type-hint');
+
+            if (count === 0) {
+                document.getElementById('portal-selected-months-text').textContent = 'Semua bulan terpilih sudah lunas / pilih bulan';
+                btnSubmit.disabled = true;
+                wrapper.innerHTML = `
+                    <div class="text-center p-4 text-slate-400">
+                        <i data-lucide="check-circle-2" class="w-10 h-10 mx-auto text-emerald-500 mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-600">Tidak ada bulan tagihan dipilih</p>
+                        <p class="text-[11px]">Klik bulan yang belum dibayar di sebelah kiri untuk memunculkan QRIS.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            btnSubmit.disabled = false;
+            const monthNames = portalSelectedMonths.map(ym => formatYearMonthShort(ym)).join(', ');
+            document.getElementById('portal-selected-months-text').textContent = monthNames;
+
+            // Render QRIS: Jika Bendahara mengunggah foto QRIS statis Kas RT, tampilkan gambar tersebut.
+            // Jika tidak, generate QR Code visual otomatis yang memuat data Merchant, Anggota, Nominal & Referensi.
+            if (appData.settings.qrisMode === 'uploaded_image' && appData.settings.qrisImageBase64) {
+                wrapper.innerHTML = `
+                    <img src="${appData.settings.qrisImageBase64}" alt="QRIS Kas Pemuda RT 003 RW 005 Gunungjaya" class="max-h-52 max-w-full object-contain rounded-lg">
+                `;
+                hintEl.textContent = `QRIS Resmi Kas RT 003 RW 005 • Masukkan nominal pas ${formatRupiah(totalAmount)}`;
+            } else {
+                wrapper.innerHTML = `<div id="qrcode-canvas-target"></div>`;
+                const qrDataString = appData.settings.qrisPayload && appData.settings.qrisPayload.trim().length > 10
+                    ? appData.settings.qrisPayload.trim()
+                    : `QRIS://ID.CO.QRIS.WWW/MERCHANT/${encodeURIComponent(appData.settings.merchantName)}?REF=${portalCurrentRefCode}&MEMBER=${encodeURIComponent(member.nama)}&AMOUNT=${totalAmount}`;
+
+                new QRCode(document.getElementById('qrcode-canvas-target'), {
+                    text: qrDataString,
+                    width: 185,
+                    height: 185,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                hintEl.textContent = `Kode QR Terhubung ke: ${member.nama} (${formatRupiah(totalAmount)})`;
+            }
+        }
+
+        function renderPortalMemberHistory(anggotaId) {
+            const container = document.getElementById('portal-member-history');
+            const history = [];
+
+            Object.entries(appData.iuranRecords).forEach(([ym, membersObj]) => {
+                if (membersObj[anggotaId]) {
+                    history.push({ ym, ...membersObj[anggotaId] });
+                }
+            });
+
+            history.sort((a, b) => b.ym.localeCompare(a.ym));
+
+            if (history.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center bg-slate-50 rounded-xl">Belum ada riwayat pembayaran iuran tercatat.</p>`;
+                return;
+            }
+
+            container.innerHTML = history.map(h => {
+                const isLunas = h.status === 'lunas';
+                const badge = isLunas
+                    ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">Lunas</span>`
+                    : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700">Menunggu Verifikasi</span>`;
+
+                return `
+                    <div onclick="showReceiptModal('${anggotaId}', '${h.ym}')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-between cursor-pointer transition">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-xs text-slate-800">${formatYearMonthIndo(h.ym)}</span>
+                                ${badge}
+                            </div>
+                            <span class="text-[10px] text-slate-500">${h.metode} • ${h.ref}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-xs text-emerald-700 block">${formatRupiah(h.nominal)}</span>
+                            <span class="text-[10px] text-blue-600 underline">E-Kwitansi</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyPortalMemberLink() {
+            const member = appData.anggota.find(a => a.id === portalSelectedAnggotaId);
+            if (!member) return;
+            const targetYm = portalSelectedMonths[0] || getCurrentYearMonth();
+            const link = getPortalShareUrl(member.id, targetYm);
+            const msg = `Halo *${member.nama}*,\nBerikut link pembayaran iuran kas *Pemuda Pemudi RT 003 RW 005 Gunungjaya* via QRIS:\n${link}\n\nTerima kasih atas partisipasinya! 🙏`;
+
+            copyToClipboardFallback(msg);
+            showToast(`Link tagihan QRIS untuk ${member.nama} berhasil disalin!`);
+        }
+
+        function copyToClipboardFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+        }
+
+        // Proses Konfirmasi Pembayaran QRIS dari Portal Anggota
+        function submitQrisPayment() {
+            if (portalSelectedMonths.length === 0) {
+                showToast('Pilih minimal 1 bulan iuran terlebih dahulu!', 'error');
+                return;
+            }
+
+            const member = appData.anggota.find(a => a.id === portalSelectedAnggotaId);
+            if (!member) return;
+
+            const fileInput = document.getElementById('portal-proof-file');
+            const file = fileInput.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    finalizeQrisSubmission(member, evt.target.result);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                finalizeQrisSubmission(member, '');
+            }
+        }
+
+        function finalizeQrisSubmission(member, proofBase64) {
+            const nominalPerBulan = Number(appData.settings.nominalIuran);
+            const totalNominal = portalSelectedMonths.length * nominalPerBulan;
+            const isAuto = appData.settings.autoVerifyQris;
+            const waktuSekarang = getCurrentDateTimeIndo();
+            const todayStr = new Date().toISOString().split('T')[0];
+            const paidMonthsCopy = [...portalSelectedMonths];
+
+            // Simpan status pada setiap bulan yang dipilih anggota
+            paidMonthsCopy.forEach(ym => {
+                if (!appData.iuranRecords[ym]) appData.iuranRecords[ym] = {};
+                appData.iuranRecords[ym][member.id] = {
+                    status: isAuto ? 'lunas' : 'pending',
+                    metode: 'QRIS Otomatis',
+                    ref: portalCurrentRefCode,
+                    waktu: waktuSekarang,
+                    nominal: nominalPerBulan,
+                    proofBase64: proofBase64
+                };
+            });
+
+            // Jika Verifikasi Otomatis aktif, langsung masukkan ke Buku Kas Utama
+            if (isAuto) {
+                const labelBulanStr = paidMonthsCopy.map(ym => formatYearMonthShort(ym)).join(', ');
+                appData.transaksi.unshift({
+                    id: 'TRX-QRIS-' + Date.now(),
+                    tanggal: todayStr,
+                    jenis: 'masuk',
+                    kategori: 'Iuran Rutin',
+                    metode: 'QRIS Otomatis',
+                    ref: portalCurrentRefCode,
+                    anggotaId: member.id,
+                    proofBase64: proofBase64,
+                    nominal: totalNominal,
+                    keterangan: `Iuran QRIS (${labelBulanStr}) - ${member.nama}`
+                });
+            }
+
+            saveData();
+            document.getElementById('portal-proof-file').value = '';
+            portalSelectedMonths = [];
+
+            renderPortalAnggota();
+            renderDashboard();
+
+            // Tampilkan E-Kwitansi Digital
+            openReceiptPopup({
+                status: isAuto ? 'lunas' : 'pending',
+                ref: portalCurrentRefCode,
+                nama: member.nama,
+                bulanText: paidMonthsCopy.map(ym => formatYearMonthIndo(ym)).join(', '),
+                metode: 'QRIS Otomatis',
+                waktu: waktuSekarang,
+                nominal: totalNominal,
+                proofBase64: proofBase64
+            });
+
+            if (isAuto) {
+                showToast(`Pembayaran QRIS ${member.nama} LUNAS & tercatat di Buku Kas!`);
+            } else {
+                showToast(`Konfirmasi QRIS terkirim! Menunggu verifikasi Bendahara.`);
+            }
+        }
+
+        function showReceiptModal(anggotaId, ym) {
+            const member = appData.anggota.find(a => a.id === anggotaId);
+            const rec = appData.iuranRecords[ym]?.[anggotaId];
+            if (!member || !rec) return;
+
+            openReceiptPopup({
+                status: rec.status,
+                ref: rec.ref || '-',
+                nama: member.nama,
+                bulanText: formatYearMonthIndo(ym),
+                metode: rec.metode || 'Tunai',
+                waktu: rec.waktu || '-',
+                nominal: rec.nominal || appData.settings.nominalIuran,
+                proofBase64: rec.proofBase64 || ''
+            });
+        }
+
+        function openReceiptPopup(data) {
+            const isLunas = data.status === 'lunas';
+            const badgeEl = document.getElementById('receipt-status-badge');
+            const iconBg = document.getElementById('receipt-icon-bg');
+
+            if (isLunas) {
+                badgeEl.textContent = 'PEMBAYARAN LUNAS';
+                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+                iconBg.className = 'w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2.5';
+            } else {
+                badgeEl.textContent = 'MENUNGGU VERIFIKASI BENDAHARA';
+                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
+                iconBg.className = 'w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-2.5';
+            }
+
+            document.getElementById('rec-ref').textContent = data.ref;
+            document.getElementById('rec-nama').textContent = data.nama;
+            document.getElementById('rec-bulan').textContent = data.bulanText;
+            document.getElementById('rec-metode').textContent = data.metode;
+            document.getElementById('rec-waktu').textContent = data.waktu;
+            document.getElementById('rec-nominal').textContent = formatRupiah(data.nominal);
+
+            const proofWrap = document.getElementById('rec-proof-container');
+            if (data.proofBase64) {
+                document.getElementById('rec-proof-img').src = data.proofBase64;
+                proofWrap.classList.remove('hidden');
+            } else {
+                proofWrap.classList.add('hidden');
+            }
+
+            lastReceiptText = `*E-KWITANSI IURAN KAS PEMUDA*\nRT 003 RW 005 Gunungjaya\n-------------------------\nStatus: ${isLunas ? 'LUNAS ✅' : 'MENUNGGU VERIFIKASI ⏳'}\nNo. Ref: ${data.ref}\nNama: ${data.nama}\nPeriode: ${data.bulanText}\nMetode: ${data.metode}\nWaktu: ${data.waktu}\nNominal: ${formatRupiah(data.nominal)}`;
+
+            openModal('modalReceipt');
+        }
+
+        function copyReceiptText() {
+            copyToClipboardFallback(lastReceiptText);
+            showToast('Rincian E-Kwitansi berhasil disalin!');
+        }
+
+        // --- 7. PENGATURAN QRIS & VERIFIKASI BENDAHARA ---
+        function openQrisSettingsModal() {
+            document.getElementById('set-merchant-name').value = appData.settings.merchantName || 'KAS PEMUDA RT 03/05 GUNUNGJAYA';
+            document.getElementById('set-nominal-iuran').value = appData.settings.nominalIuran || 10000;
+            document.getElementById('set-qris-payload').value = appData.settings.qrisPayload || '';
+            document.getElementById('set-auto-verify').checked = appData.settings.autoVerifyQris !== false;
+
+            tempUploadedQrisBase64 = appData.settings.qrisImageBase64 || '';
+            const radios = document.getElementsByName('set-qris-mode');
+            radios.forEach(r => {
+                r.checked = (r.value === (appData.settings.qrisMode || 'dynamic_payload'));
+            });
+
+            if (tempUploadedQrisBase64) {
+                document.getElementById('set-qris-img-preview').src = tempUploadedQrisBase64;
+                document.getElementById('set-qris-img-preview-wrap').classList.remove('hidden');
+            } else {
+                document.getElementById('set-qris-img-preview-wrap').classList.add('hidden');
+            }
+
+            toggleQrisSettingMode();
+            openModal('modalQrisSettings');
+        }
+
+        function toggleQrisSettingMode() {
+            const mode = document.querySelector('input[name="set-qris-mode"]:checked')?.value || 'dynamic_payload';
+            if (mode === 'uploaded_image') {
+                document.getElementById('qris-mode-image-box').classList.remove('hidden');
+                document.getElementById('qris-mode-payload-box').classList.add('hidden');
+            } else {
+                document.getElementById('qris-mode-image-box').classList.add('hidden');
+                document.getElementById('qris-mode-payload-box').classList.remove('hidden');
+            }
+        }
+
+        function previewUploadedQrisSetting(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                tempUploadedQrisBase64 = e.target.result;
+                document.getElementById('set-qris-img-preview').src = tempUploadedQrisBase64;
+                document.getElementById('set-qris-img-preview-wrap').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearUploadedQrisImage() {
+            tempUploadedQrisBase64 = '';
+            document.getElementById('set-qris-file').value = '';
+            document.getElementById('set-qris-img-preview-wrap').classList.add('hidden');
+        }
+
+        function handleSaveQrisSettings(e) {
+            e.preventDefault();
+            const mode = document.querySelector('input[name="set-qris-mode"]:checked')?.value || 'dynamic_payload';
+            if (mode === 'uploaded_image' && !tempUploadedQrisBase64) {
+                showToast('Silakan pilih gambar QRIS terlebih dahulu atau gunakan Generator QR Otomatis.', 'error');
+                return;
+            }
+
+            appData.settings.merchantName = document.getElementById('set-merchant-name').value.trim();
+            appData.settings.nominalIuran = Number(document.getElementById('set-nominal-iuran').value);
+            appData.settings.qrisMode = mode;
+            appData.settings.qrisPayload = document.getElementById('set-qris-payload').value.trim();
+            appData.settings.qrisImageBase64 = tempUploadedQrisBase64;
+            appData.settings.autoVerifyQris = document.getElementById('set-auto-verify').checked;
+
+            saveData();
+            closeModal('modalQrisSettings');
+            renderDashboard();
+            renderIuranTable();
+            renderPortalAnggota();
+            showToast('Pengaturan QRIS & Iuran berhasil disimpan!');
+        }
+
+        // Approval Bendahara untuk transaksi pending
+        function renderPendingVerifications() {
+            const panel = document.getElementById('pending-verification-panel');
+            const listEl = document.getElementById('pending-verification-list');
+            const pending = getAllPendingRecords();
+
+            if (pending.length === 0) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            listEl.innerHTML = pending.map(p => `
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-xs flex flex-col justify-between gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-mono font-bold text-slate-500">${p.ref}</span>
+                            <h4 class="font-bold text-sm text-slate-900">${p.anggotaNama}</h4>
+                            <p class="text-xs text-emerald-700 font-semibold">${formatYearMonthIndo(p.ym)} • ${formatRupiah(p.nominal)}</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${p.waktu}</p>
+                        </div>
+                        ${p.proofBase64 ? `<button onclick="showReceiptModal('${p.anggotaId}', '${p.ym}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-[11px] font-semibold text-slate-700">Lihat Bukti</button>` : ''}
+                    </div>
+                    <div class="flex gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="approvePendingQris('${p.anggotaId}', '${p.ym}')" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">
+                            ✓ Setujui Lunas
+                        </button>
+                        <button onclick="rejectPendingQris('${p.anggotaId}', '${p.ym}')" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition">
+                            Tolak
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function approvePendingQris(anggotaId, ym) {
+            const rec = appData.iuranRecords[ym]?.[anggotaId];
+            const member = appData.anggota.find(a => a.id === anggotaId);
+            if (!rec || !member) return;
+
+            rec.status = 'lunas';
+            appData.transaksi.unshift({
+                id: 'TRX-APP-' + Date.now(),
+                tanggal: new Date().toISOString().split('T')[0],
+                jenis: 'masuk',
+                kategori: 'Iuran Rutin',
+                metode: 'QRIS Otomatis',
+                ref: rec.ref,
+                anggotaId: member.id,
+                proofBase64: rec.proofBase64 || '',
+                nominal: Number(rec.nominal),
+                keterangan: `Iuran QRIS (${formatYearMonthShort(ym)}) - ${member.nama}`
+            });
+
+            saveData();
+            renderPendingVerifications();
+            renderIuranTable();
+            renderMutasiTable();
+            renderDashboard();
+            showToast(`Pembayaran QRIS ${member.nama} disetujui & masuk Buku Kas!`);
+        }
+
+        function rejectPendingQris(anggotaId, ym) {
+            customConfirm('Tolak Konfirmasi QRIS', 'Status iuran anggota akan dikembalikan menjadi Belum Bayar. Lanjutkan?', () => {
+                if (appData.iuranRecords[ym]) {
+                    delete appData.iuranRecords[ym][anggotaId];
+                }
+                saveData();
+                renderPendingVerifications();
+                renderIuranTable();
+                renderDashboard();
+                showToast('Konfirmasi pembayaran ditolak.');
+            });
+        }
+
+        // --- 8. BUKU KAS & CHECKLIST IURAN ---
+        function initBulanDropdown() {
+            const select = document.getElementById('filter-bulan-iuran');
+            const now = new Date();
+            const year = now.getFullYear();
+            select.innerHTML = '';
+
+            for (let m = 0; m < 12; m++) {
+                const ym = `${year}-${String(m + 1).padStart(2, '0')}`;
+                const opt = document.createElement('option');
+                opt.value = ym;
+                opt.textContent = `${NAMA_BULAN[m]} ${year}`;
+                if (m === now.getMonth()) opt.selected = true;
+                select.appendChild(opt);
+            }
+        }
+
+        function renderIuranTable() {
+            const selectedYM = document.getElementById('filter-bulan-iuran').value || getCurrentYearMonth();
+            const monthRecords = appData.iuranRecords[selectedYM] || {};
+            const nominal = appData.settings.nominalIuran;
+
+            document.getElementById('display-nominal-iuran').textContent = formatRupiah(nominal);
+            document.getElementById('display-verif-mode').textContent = appData.settings.autoVerifyQris ? 'Otomatis Langsung Lunas' : 'Approval Bendahara';
+
+            const tbody = document.getElementById('iuran-table-body');
+            const anggotaAktif = appData.anggota.filter(a => a.status === 'Aktif');
+
+            if (anggotaAktif.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada anggota aktif.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = anggotaAktif.map((a, idx) => {
+                const rec = monthRecords[a.id];
+                let statusHtml = '';
+                let refHtml = '<span class="text-xs text-slate-400">-</span>';
+                let actionBtns = '';
+
+                if (rec && rec.status === 'lunas') {
+                    const isQris = rec.metode && rec.metode.toLowerCase().includes('qris');
+                    const methodBadge = isQris
+                        ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700">QRIS</span>`
+                        : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700">Tunai</span>`;
+
+                    statusHtml = `
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Lunas</span>
+                            ${methodBadge}
+                        </div>
+                    `;
+                    refHtml = `
+                        <div class="text-xs font-mono font-semibold text-slate-700">${rec.ref || '-'}</div>
+                        <div class="text-[11px] text-slate-400">${rec.waktu || ''}</div>
+                    `;
+                    actionBtns = `
+                        <button onclick="showReceiptModal('${a.id}', '${selectedYM}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">Kwitansi</button>
+                        <button onclick="toggleManualTunaiStatus('${a.id}', '${selectedYM}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xs font-semibold transition">Batal</button>
+                    `;
+                } else if (rec && rec.status === 'pending') {
+                    statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">Verifikasi QRIS</span>`;
+                    refHtml = `<div class="text-xs font-mono text-amber-700">${rec.ref}</div>`;
+                    actionBtns = `
+                        <button onclick="approvePendingQris('${a.id}', '${selectedYM}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Setujui</button>
+                    `;
+                } else {
+                    const shareUrl = getPortalShareUrl(a.id, selectedYM);
+                    const waText = encodeURIComponent(`Halo *${a.nama}*, mengingatkan iuran wajib Pemuda Pemudi RT 003 RW 005 Gunungjaya bulan *${formatYearMonthIndo(selectedYM)}* sebesar *${formatRupiah(nominal)}*.\n\nBayar otomatis via QRIS di sini:\n${shareUrl}\n\nTerima kasih 🙏`);
+
+                    statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600">Belum Bayar</span>`;
+                    actionBtns = `
+                        <button onclick="openPortalForMember('${a.id}', '${selectedYM}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition" title="Buka Layar QRIS untuk Anggota Ini">
+                            Bayar QRIS
+                        </button>
+                        <button onclick="toggleManualTunaiStatus('${a.id}', '${selectedYM}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="Tandai Lunas Tunai">
+                            Tunai
+                        </button>
+                        <a href="${formatWaLink(a.wa)}?text=${waText}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition" title="Kirim Link Tagihan QRIS via WhatsApp">
+                            WA Tagihan
+                        </a>
+                    `;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3 px-4 text-slate-500 font-medium">${idx + 1}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-slate-800">${a.nama}</div>
+                            <div class="text-[11px] text-slate-400">${a.jabatan}</div>
+                        </td>
+                        <td class="py-3 px-4">${statusHtml}</td>
+                        <td class="py-3 px-4">${refHtml}</td>
+                        <td class="py-3 px-4 text-right">
+                            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                                ${actionBtns}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleManualTunaiStatus(anggotaId, ym) {
+            if (!appData.iuranRecords[ym]) appData.iuranRecords[ym] = {};
+            const anggota = appData.anggota.find(a => a.id === anggotaId);
+            const nominal = Number(appData.settings.nominalIuran);
+            const existing = appData.iuranRecords[ym][anggotaId];
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            if (!existing || existing.status !== 'lunas') {
+                const refCode = `TUNAI-${ym.replace('-', '')}-${String(Math.floor(100 + Math.random() * 899))}`;
+                appData.iuranRecords[ym][anggotaId] = {
+                    status: 'lunas',
+                    metode: 'Tunai',
+                    ref: refCode,
+                    waktu: getCurrentDateTimeIndo(),
+                    nominal: nominal,
+                    proofBase64: ''
+                };
+                appData.transaksi.unshift({
+                    id: 'TRX-TUNAI-' + Date.now(),
+                    tanggal: todayStr,
+                    jenis: 'masuk',
+                    kategori: 'Iuran Rutin',
+                    metode: 'Tunai',
+                    ref: refCode,
+                    anggotaId: anggotaId,
+                    nominal: nominal,
+                    keterangan: `Iuran Tunai (${formatYearMonthShort(ym)}) - ${anggota ? anggota.nama : 'Anggota'}`
+                });
+                showToast(`Iuran Tunai ${anggota.nama} Lunas & masuk Buku Kas!`);
+            } else {
+                const oldRef = existing.ref;
+                delete appData.iuranRecords[ym][anggotaId];
+                const trxIdx = appData.transaksi.findIndex(t =>
+                    (oldRef && t.ref === oldRef) ||
+                    (t.jenis === 'masuk' && t.kategori === 'Iuran Rutin' && t.keterangan.includes(anggota.nama) && t.keterangan.includes(formatYearMonthShort(ym)))
+                );
+                if (trxIdx !== -1) {
+                    appData.transaksi.splice(trxIdx, 1);
+                }
+                showToast(`Status iuran ${anggota.nama} dibatalkan.`, 'error');
+            }
+
+            saveData();
+            renderIuranTable();
+            renderMutasiTable();
+            renderDashboard();
+        }
+
+        function updateKategoriOptions() {
+            const jenis = document.querySelector('input[name="trx-jenis"]:checked').value;
+            const select = document.getElementById('trx-kategori');
+            const optionsMasuk = ['Iuran Rutin', 'Donasi / Sumbangan Warga', 'Dana Usaha / Bazar', 'Subsidi RT/RW', 'Pemasukan Lainnya'];
+            const optionsKeluar = ['Konsumsi Rapat', 'Perlengkapan Kegiatan', 'Sosial / Santunan Warga', 'Olahraga & Kepemudaan', 'Administrasi & ATK', 'Pengeluaran Lainnya'];
+
+            const list = jenis === 'masuk' ? optionsMasuk : optionsKeluar;
+            select.innerHTML = list.map(item => `<option value="${item}">${item}</option>`).join('');
+        }
+
+        function handleAddTransaksi(e) {
+            e.preventDefault();
+            const tanggal = document.getElementById('trx-tanggal').value;
+            const jenis = document.querySelector('input[name="trx-jenis"]:checked').value;
+            const kategori = document.getElementById('trx-kategori').value;
+            const nominal = Number(document.getElementById('trx-nominal').value);
+            const keterangan = document.getElementById('trx-keterangan').value.trim();
+
+            appData.transaksi.unshift({
+                id: 'TRX-' + Date.now(),
+                tanggal,
+                jenis,
+                kategori,
+                metode: 'Tunai / Manual',
+                ref: 'KAS-' + String(Date.now()).slice(-5),
+                nominal,
+                keterangan
+            });
+
+            saveData();
+            document.getElementById('trx-nominal').value = '';
+            document.getElementById('trx-keterangan').value = '';
+            renderMutasiTable();
+            renderDashboard();
+            showToast('Transaksi kas berhasil dicatat!');
+        }
+
+        function setFilterMutasi(filter) {
+            currentMutasiFilter = filter;
+            document.querySelectorAll('.mutasi-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`mutasi-filter-${filter}`);
+            activeBtn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+            renderMutasiTable();
+        }
+
+        function renderMutasiTable() {
+            const tbody = document.getElementById('mutasi-table-body');
+            let list = [...appData.transaksi].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+
+            if (currentMutasiFilter === 'qris') {
+                list = list.filter(t => t.metode && t.metode.toLowerCase().includes('qris'));
+            } else if (currentMutasiFilter !== 'semua') {
+                list = list.filter(t => t.jenis === currentMutasiFilter);
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Belum ada riwayat transaksi pada filter ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(t => {
+                const isMasuk = t.jenis === 'masuk';
+                const isQris = t.metode && t.metode.toLowerCase().includes('qris');
+                const nomClass = isMasuk ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold';
+                const sign = isMasuk ? '+' : '-';
+
+                const badgeCat = isMasuk
+                    ? `<span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded-md">${t.kategori}</span>`
+                    : `<span class="px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 rounded-md">${t.kategori}</span>`;
+
+                const badgeMetode = isQris
+                    ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-700 rounded-md">QRIS • ${t.ref || ''}</span>`
+                    : `<span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 rounded-md">${t.metode || 'Tunai'}</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatTanggalIndo(t.tanggal)}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-800 text-sm">${t.keterangan}</div>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">${badgeCat} ${badgeMetode}</div>
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap ${nomClass}">${sign} ${formatRupiah(t.nominal)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteTransaksi('${t.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition" title="Hapus Transaksi">
+                                <i data-lucide="trash-2" class="w-4 h-4 inline"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons({ nodes: [tbody] });
+        }
+
+        function deleteTransaksi(id) {
+            customConfirm('Hapus Transaksi', 'Catatan transaksi ini akan dihapus dan saldo kas akan disesuaikan. Lanjutkan?', () => {
+                appData.transaksi = appData.transaksi.filter(t => t.id !== id);
+                saveData();
+                renderMutasiTable();
+                renderDashboard();
+                showToast('Transaksi berhasil dihapus.');
+            });
+        }
+
+        function exportKasCSV() {
+            let csv = 'Tanggal,Jenis,Kategori,Metode,Referensi,Nominal,Keterangan\n';
+            appData.transaksi.forEach(t => {
+                const ketClean = `"${t.keterangan.replace(/"/g, '""')}"`;
+                csv += `${t.tanggal},${t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'},"${t.kategori}","${t.metode || 'Tunai'}","${t.ref || '-'}",${t.nominal},${ketClean}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Laporan_Kas_QRIS_Pemuda_RT003_RW005_Gunungjaya.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File CSV Laporan Kas berhasil diunduh!');
+        }
+
+        function printLaporanKas() {
+            let totalMasuk = 0, totalKeluar = 0;
+            const rows = appData.transaksi.map((t, i) => {
+                if (t.jenis === 'masuk') totalMasuk += Number(t.nominal);
+                else totalKeluar += Number(t.nominal);
+                return `
+                    <tr>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${i + 1}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${formatTanggalIndo(t.tanggal)}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${t.keterangan} (${t.metode || 'Tunai'})</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${t.jenis === 'masuk' ? formatRupiah(t.nominal) : '-'}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${t.jenis === 'keluar' ? formatRupiah(t.nominal) : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const printArea = document.getElementById('printArea');
+            printArea.innerHTML = `
+                <div style="font-family: Arial, sans-serif; color: #0f172a;">
+                    <div style="text-align:center; border-bottom: 3px double #0f172a; padding-bottom: 10px; margin-bottom: 20px;">
+                        <h2 style="margin:0; font-size:18px;">ORGANISASI PEMUDA PEMUDI RT 003 RW 005</h2>
+                        <h3 style="margin:4px 0; font-size:15px;">DESA / KELURAHAN GUNUNGJAYA</h3>
+                        <p style="margin:0; font-size:12px;">Laporan Transparansi Buku Kas & Pembayaran QRIS</p>
+                    </div>
+                    <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                        <thead>
+                            <tr style="background:#f1f5f9;">
+                                <th style="border:1px solid #cbd5e1; padding:8px;">No</th>
+                                <th style="border:1px solid #cbd5e1; padding:8px;">Tanggal</th>
+                                <th style="border:1px solid #cbd5e1; padding:8px;">Uraian Transaksi & Metode</th>
+                                <th style="border:1px solid #cbd5e1; padding:8px;">Pemasukan</th>
+                                <th style="border:1px solid #cbd5e1; padding:8px;">Pengeluaran</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                        <tfoot>
+                            <tr style="font-weight:bold; background:#f8fafc;">
+                                <td colspan="3" style="border:1px solid #cbd5e1; padding:8px; text-align:right;">TOTAL</td>
+                                <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${formatRupiah(totalMasuk)}</td>
+                                <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${formatRupiah(totalKeluar)}</td>
+                            </tr>
+                            <tr style="font-weight:bold; background:#ecfdf5;">
+                                <td colspan="3" style="border:1px solid #cbd5e1; padding:8px; text-align:right;">SALDO AKHIR KAS</td>
+                                <td colspan="2" style="border:1px solid #cbd5e1; padding:8px; text-align:center; font-size:14px;">${formatRupiah(totalMasuk - totalKeluar)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <div style="margin-top:40px; display:flex; justify-content:space-between; font-size:12px;">
+                        <div style="text-align:center;">
+                            <p>Mengetahui,<br>Ketua Pemuda RT 003 RW 005</p>
+                            <br><br><br>
+                            <p><strong>( ................................... )</strong></p>
+                        </div>
+                        <div style="text-align:center;">
+                            <p>Gunungjaya, ${formatTanggalIndo(new Date().toISOString().split('T')[0])}<br>Bendahara</p>
+                            <br><br><br>
+                            <p><strong>( ................................... )</strong></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+        }
+
+        // --- 9. ADMINISTRASI DATA ANGGOTA ---
+        function renderAnggotaTable() {
+            const search = document.getElementById('search-anggota').value.toLowerCase();
+            const jabFilter = document.getElementById('filter-jabatan').value;
+            const statusFilter = document.getElementById('filter-status-anggota').value;
+            const currentYear = getCurrentYearMonth().split('-')[0];
+            document.getElementById('anggota-year-col').textContent = currentYear;
+
+            const filtered = appData.anggota.filter(a => {
+                const matchName = a.nama.toLowerCase().includes(search);
+                const matchJab = jabFilter === 'semua' || a.jabatan === jabFilter;
+                const matchStat = statusFilter === 'semua' || a.status === statusFilter;
+                return matchName && matchJab && matchStat;
+            });
+
+            const tbody = document.getElementById('anggota-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada data anggota yang sesuai pencarian.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((a, i) => {
+                // Hitung total bulan lunas tahun ini
+                let countLunasYear = 0;
+                for (let m = 1; m <= 12; m++) {
+                    const ym = `${currentYear}-${String(m).padStart(2, '0')}`;
+                    if (appData.iuranRecords[ym]?.[a.id]?.status === 'lunas') {
+                        countLunasYear++;
+                    }
+                }
+
+                const statusBadge = a.status === 'Aktif'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Non-Aktif</span>`;
+
+                const jabBadge = a.jabatan !== 'Anggota'
+                    ? `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">${a.jabatan}</span>`
+                    : `<span class="text-slate-600 text-xs font-medium">Anggota</span>`;
+
+                const shareUrl = getPortalShareUrl(a.id, getCurrentYearMonth());
+                const waText = encodeURIComponent(`Halo *${a.nama}*, berikut link pembayaran QRIS iuran kas *Pemuda Pemudi RT 003 RW 005 Gunungjaya*:\n${shareUrl}\n\nTerima kasih 🙏`);
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4 text-slate-500 font-medium">${i + 1}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${a.nama}</div>
+                            <div class="mt-0.5">${statusBadge}</div>
+                        </td>
+                        <td class="py-3.5 px-4">${jabBadge}</td>
+                        <td class="py-3.5 px-4">
+                            <a href="${formatWaLink(a.wa)}" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-semibold transition">
+                                ${a.wa}
+                            </a>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-xs text-emerald-700">${countLunasYear} / 12 Bulan</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                                <button onclick="openPortalForMember('${a.id}')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition" title="Buka Portal QRIS Anggota Ini">
+                                    QRIS
+                                </button>
+                                <a href="${formatWaLink(a.wa)}?text=${waText}" target="_blank" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg transition" title="Kirim Link QRIS ke WhatsApp">
+                                    Kirim Link
+                                </a>
+                                <button onclick="openAnggotaModal('${a.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteAnggota('${a.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons({ nodes: [tbody] });
+        }
+
+        function openAnggotaModal(id = null) {
+            const titleEl = document.getElementById('modalAnggotaTitle');
+            if (id) {
+                const a = appData.anggota.find(item => item.id === id);
+                titleEl.textContent = 'Edit Data Anggota';
+                document.getElementById('anggota-id').value = a.id;
+                document.getElementById('anggota-nama').value = a.nama;
+                document.getElementById('anggota-jabatan').value = a.jabatan;
+                document.getElementById('anggota-wa').value = a.wa;
+                document.getElementById('anggota-status').value = a.status;
+            } else {
+                titleEl.textContent = 'Tambah Anggota Baru';
+                document.getElementById('form-anggota').reset();
+                document.getElementById('anggota-id').value = '';
+            }
+            openModal('modalAnggota');
+        }
+
+        function handleSaveAnggota(e) {
+            e.preventDefault();
+            const id = document.getElementById('anggota-id').value;
+            const nama = document.getElementById('anggota-nama').value.trim();
+            const jabatan = document.getElementById('anggota-jabatan').value;
+            const wa = document.getElementById('anggota-wa').value.trim();
+            const status = document.getElementById('anggota-status').value;
+
+            if (id) {
+                const idx = appData.anggota.findIndex(a => a.id === id);
+                if (idx !== -1) {
+                    appData.anggota[idx] = { id, nama, jabatan, wa, status };
+                    showToast('Data anggota berhasil diperbarui!');
+                }
+            } else {
+                appData.anggota.push({
+                    id: 'A' + String(Date.now()).slice(-4),
+                    nama,
+                    jabatan,
+                    wa,
+                    status
+                });
+                showToast('Anggota baru berhasil ditambahkan & terhubung ke QRIS!');
+            }
+
+            saveData();
+            closeModal('modalAnggota');
+            renderAnggotaTable();
+            renderIuranTable();
+            renderDashboard();
+        }
+
+        function deleteAnggota(id) {
+            const a = appData.anggota.find(item => item.id === id);
+            customConfirm('Hapus Data Anggota', `Yakin ingin menghapus "${a.nama}" dari daftar anggota RT 003 RW 005?`, () => {
+                appData.anggota = appData.anggota.filter(item => item.id !== id);
+                saveData();
+                renderAnggotaTable();
+                renderIuranTable();
+                renderDashboard();
+                showToast('Data anggota telah dihapus.');
+            });
+        }
+
+        // --- 10. JADWAL KEGIATAN & RAPAT ---
+        function renderKegiatanGrid() {
+            const grid = document.getElementById('kegiatan-grid');
+            const sorted = [...appData.kegiatan].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+            if (sorted.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl text-center text-slate-400 border border-slate-200">Belum ada jadwal kegiatan.</div>`;
+                return;
+            }
+
+            grid.innerHTML = sorted.map(k => `
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">${k.kategori}</span>
+                            <button onclick="deleteKegiatan('${k.id}')" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus Agenda"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                        <h3 class="font-heading font-bold text-base text-slate-900 mb-2">${k.judul}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-4">${k.deskripsi}</p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-500">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span class="font-semibold text-slate-700">${formatTanggalIndo(k.tanggal)} • ${k.waktu}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>${k.lokasi}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons({ nodes: [grid] });
+        }
+
+        function openKegiatanModal() {
+            document.getElementById('form-kegiatan').reset();
+            document.getElementById('keg-tanggal').value = new Date().toISOString().split('T')[0];
+            openModal('modalKegiatan');
+        }
+
+        function handleSaveKegiatan(e) {
+            e.preventDefault();
+            appData.kegiatan.push({
+                id: 'K-' + Date.now(),
+                judul: document.getElementById('keg-judul').value.trim(),
+                tanggal: document.getElementById('keg-tanggal').value,
+                waktu: document.getElementById('keg-waktu').value.trim(),
+                lokasi: document.getElementById('keg-lokasi').value.trim(),
+                kategori: document.getElementById('keg-kategori').value,
+                deskripsi: document.getElementById('keg-deskripsi').value.trim()
+            });
+            saveData();
+            closeModal('modalKegiatan');
+            renderKegiatanGrid();
+            renderDashboard();
+            showToast('Agenda kegiatan baru berhasil ditambahkan!');
+        }
+
+        function deleteKegiatan(id) {
+            customConfirm('Hapus Agenda', 'Hapus jadwal kegiatan ini dari daftar?', () => {
+                appData.kegiatan = appData.kegiatan.filter(k => k.id !== id);
+                saveData();
+                renderKegiatanGrid();
+                renderDashboard();
+                showToast('Agenda kegiatan dihapus.');
+            });
+        }
+
+        // --- 11. NOTULENSI & DRAF SURAT ---
+        function updatePreviewSurat() {
+            const nomor = document.getElementById('surat-nomor').value;
+            const perihal = document.getElementById('surat-perihal').value;
+            const tanggal = document.getElementById('surat-tanggal').value;
+            const waktu = document.getElementById('surat-waktu').value;
+            const tempat = document.getElementById('surat-tempat').value;
+            const agenda = document.getElementById('surat-agenda').value;
+
+            const teksSurat = `PEMUDA PEMUDI RT 003 RW 005 GUNUNGJAYA
+Sekretariat: Wilayah RT 003 RW 005, Gunungjaya
+==================================================
+
+Nomor   : ${nomor}
+Perihal : ${perihal}
+
+Kepada Yth.
+Seluruh Anggota Pemuda Pemudi RT 003 RW 005 Gunungjaya
+Di Tempat
+
+Assalamu'alaikum Wr. Wb.
+Salam sejahtera dan salam pemuda!
+
+Sehubungan dengan akan diadakannya pertemuan rutin dan koordinasi kegiatan kepemudaan, kami mengundang seluruh rekan-rekan Pemuda Pemudi RT 003 RW 005 Gunungjaya untuk hadir pada:
+
+Hari/Tanggal : ${tanggal}
+Waktu        : ${waktu}
+Tempat       : ${tempat}
+Agenda       :
+${agenda}
+
+Mengingat pentingnya acara tersebut, dimohon kehadiran rekan-rekan tepat pada waktunya. Atas perhatian dan kehadirannya kami ucapkan terima kasih.
+
+Wassalamu'alaikum Wr. Wb.
+
+Hormat kami,
+Pengurus Pemuda Pemudi RT 003 RW 005 Gunungjaya`;
+
+            document.getElementById('surat-preview-box').textContent = teksSurat;
+        }
+
+        function copySuratText() {
+            const text = document.getElementById('surat-preview-box').textContent;
+            copyToClipboardFallback(text);
+            showToast('Teks undangan berhasil disalin! Siap ditempel ke WhatsApp.');
+        }
+
+        function printSuratResmi() {
+            const nomor = document.getElementById('surat-nomor').value;
+            const perihal = document.getElementById('surat-perihal').value;
+            const tanggal = document.getElementById('surat-tanggal').value;
+            const waktu = document.getElementById('surat-waktu').value;
+            const tempat = document.getElementById('surat-tempat').value;
+            const agenda = document.getElementById('surat-agenda').value.replace(/\n/g, '<br>');
+
+            const printArea = document.getElementById('printArea');
+            printArea.innerHTML = `
+                <div style="font-family: 'Times New Roman', serif; color: #000; max-width: 700px; margin: 0 auto; line-height: 1.6;">
+                    <div style="text-align:center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 24px;">
+                        <h2 style="margin:0; font-size:20px; letter-spacing:1px;">PEMUDA PEMUDI RT 003 RW 005 GUNUNGJAYA</h2>
+                        <p style="margin:4px 0 0; font-size:13px;">Sekretariat: Lingkungan RT 003 RW 005, Desa/Kelurahan Gunungjaya</p>
+                    </div>
+                    <table style="font-size:14px; margin-bottom:20px;">
+                        <tr><td style="width:90px;">Nomor</td><td>: ${nomor}</td></tr>
+                        <tr><td>Lampiran</td><td>: -</td></tr>
+                        <tr><td>Perihal</td><td>: <strong>${perihal}</strong></td></tr>
+                    </table>
+                    <p style="font-size:14px;">Kepada Yth.<br><strong>Rekan-rekan Pemuda Pemudi RT 003 RW 005 Gunungjaya</strong><br>Di Tempat</p>
+                    <p style="font-size:14px;"><em>Assalamu'alaikum Wr. Wb.</em></p>
+                    <p style="font-size:14px; text-align:justify;">Dengan hormat, dalam rangka mempererat tali silaturahmi serta kelancaran program kerja organisasi, kami mengharap kehadiran seluruh anggota Pemuda Pemudi RT 003 RW 005 Gunungjaya pada:</p>
+                    <table style="font-size:14px; margin: 16px 0 16px 24px;">
+                        <tr><td style="width:120px;">Hari, Tanggal</td><td>: ${tanggal}</td></tr>
+                        <tr><td>Waktu</td><td>: ${waktu}</td></tr>
+                        <tr><td>Tempat</td><td>: ${tempat}</td></tr>
+                        <tr><td style="vertical-align:top;">Agenda</td><td>: ${agenda}</td></tr>
+                    </table>
+                    <p style="font-size:14px; text-align:justify;">Demikian surat undangan ini kami sampaikan. Mengingat pentingnya musyawarah ini, besar harapan kami agar rekan-rekan dapat hadir tepat waktu. Atas perhatiannya kami ucapkan terima kasih.</p>
+                    <p style="font-size:14px;"><em>Wassalamu'alaikum Wr. Wb.</em></p>
+                    <div style="margin-top:45px; display:flex; justify-content:space-between; font-size:14px;">
+                        <div style="text-align:center; width:45%;">
+                            <p>Ketua Pemuda,<br><br><br><br><strong>( .............................. )</strong></p>
+                        </div>
+                        <div style="text-align:center; width:45%;">
+                            <p>Sekretaris,<br><br><br><br><strong>( .............................. )</strong></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+        }
+
+        function renderNotulenList() {
+            const container = document.getElementById('notulen-list');
+            const sorted = [...appData.notulensi].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Belum ada arsip notulensi rapat.</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map(n => `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h4 class="font-bold text-sm text-slate-900">${n.judul}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                ${formatTanggalIndo(n.tanggal)} • Oleh: <strong>${n.penulis}</strong>
+                            </p>
+                        </div>
+                        <button onclick="deleteNotulen('${n.id}')" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus Notulen">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="text-xs text-slate-700 whitespace-pre-line bg-white p-3 rounded-lg border border-slate-100 leading-relaxed">${n.isi}</div>
+                </div>
+            `).join('');
+            lucide.createIcons({ nodes: [container] });
+        }
+
+        function openNotulenModal() {
+            document.getElementById('form-notulen').reset();
+            document.getElementById('not-tanggal').value = new Date().toISOString().split('T')[0];
+            openModal('modalNotulen');
+        }
+
+        function handleSaveNotulen(e) {
+            e.preventDefault();
+            appData.notulensi.unshift({
+                id: 'N-' + Date.now(),
+                judul: document.getElementById('not-judul').value.trim(),
+                tanggal: document.getElementById('not-tanggal').value,
+                penulis: document.getElementById('not-penulis').value.trim(),
+                isi: document.getElementById('not-isi').value.trim()
+            });
+            saveData();
+            closeModal('modalNotulen');
+            renderNotulenList();
+            showToast('Notulensi rapat berhasil disimpan!');
+        }
+
+        function deleteNotulen(id) {
+            customConfirm('Hapus Notulensi', 'Arsip catatan rapat ini akan dihapus permanen. Lanjutkan?', () => {
+                appData.notulensi = appData.notulensi.filter(n => n.id !== id);
+                saveData();
+                renderNotulenList();
+                showToast('Arsip notulensi dihapus.');
+            });
+        }
+
+        // --- 12. RESET DATA ---
+        function confirmResetData() {
+            customConfirm(
+                'Reset Data ke Contoh Awal?',
+                'Seluruh data anggota, kas, pengaturan QRIS, dan notulensi yang Anda ubah akan dikembalikan ke data contoh awal RT 003 RW 005 Gunungjaya.',
+                () => {
+                    appData = getInitialData();
+                    saveData();
+                    portalSelectedAnggotaId = '';
+                    portalSelectedMonths = [];
+                    renderDashboard();
+                    renderPortalAnggota();
+                    renderIuranTable();
+                    renderMutasiTable();
+                    renderAnggotaTable();
+                    renderKegiatanGrid();
+                    renderNotulenList();
+                    showToast('Data berhasil dikembalikan ke pengaturan awal!');
+                }
+            );
+        }
+
+        // --- 13. INISIALISASI & CEK PARAMETER URL (?bayar=ID_ANGGOTA&bulan=YYYY-MM) ---
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('trx-tanggal').value = new Date().toISOString().split('T')[0];
+            initBulanDropdown();
+            updateKategoriOptions();
+            updatePreviewSurat();
+
+            // Cek jika dibuka melalui Link Tagihan Personal WhatsApp (?bayar=A1&bulan=2026-12)
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramBayar = urlParams.get('bayar');
+            const paramBulan = urlParams.get('bulan');
+
+            if (paramBayar && appData.anggota.some(a => a.id === paramBayar)) {
+                openPortalForMember(paramBayar, paramBulan || getCurrentYearMonth());
+                const member = appData.anggota.find(a => a.id === paramBayar);
+                showToast(`Portal Bayar QRIS terbuka untuk ${member.nama}`);
+            } else {
+                renderDashboard();
+            }
+
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
